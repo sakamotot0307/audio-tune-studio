@@ -1,924 +1,414 @@
 <!DOCTYPE html>
-<html lang="ja" class="dark">
+<html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Audio Tuner Studio</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            dsp: {
-              bg: '#0b0e14',
-              card: '#131822',
-              panel: '#1a2230',
-              border: '#252f42',
-              accent: '#06b6d4', // Cyan
-              accentHover: '#22d3ee',
-              warn: '#f59e0b',
-              danger: '#ef4444',
-              success: '#10b981'
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Audio Tune Studio" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>Audio Tune Studio</title>
   <style>
-    /* カスタムスライダー（スマホでタップしやすい大きめデザイン） */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      background: #1a2230;
-      height: 8px;
-      border-radius: 9999px;
-      outline: none;
-      border: 1px solid #252f42;
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #192232;
+      --border: #2a364c;
+      --text: #e6edf7;
+      --muted: #93a3b8;
+      --accent: #38bdf8;
+      --accent-text: #06121d;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --ng: #ef4444;
+      --radius: 14px;
     }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #06b6d4;
-      cursor: pointer;
-      box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
-      border: 2px solid #e0f2fe;
-    }
-    input[type="range"]::-moz-range-thumb {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #06b6d4;
-      cursor: pointer;
-      box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
-      border: 2px solid #e0f2fe;
-    }
-    /* スクロールバー非表示（スッキリした見た目） */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    * { box-sizing: border-box; }
     body {
-      background-color: #0b0e14;
-      color: #f1f5f9;
-      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      min-height: 100svh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      line-height: 1.5;
+      padding-bottom: 84px;
     }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; animation: fadeIn 0.2s ease-out; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 15, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title { font-size: 16px; font-weight: 700; margin: 0; }
+    .sub { font-size: 11px; color: var(--muted); }
+    nav {
+      display: flex;
+      gap: 6px;
+      padding: 10px 16px 0;
+      max-width: 920px;
+      margin: 0 auto;
+      overflow-x: auto;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 12px 16px 24px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 14px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    button.hero {
+      width: 100%;
+      padding: 18px 16px;
+      font-size: 18px;
+      border-radius: 14px;
+    }
+    button.ghost { background: transparent; }
+    .queue { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .ch-chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .ch-chip.active { outline: 2px solid var(--accent); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge.OK { background: rgba(34,197,94,.18); color: #86efac; }
+    .badge.WARN { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .badge.NG { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .badge.NONE { background: rgba(148,163,184,.18); color: var(--muted); }
+    .kpi { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    th { color: var(--muted); font-size: 12px; }
+    canvas {
+      width: 100%;
+      height: 190px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: block;
+    }
+    .dock {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(11, 15, 23, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .dock > * { max-width: 440px; width: 100%; }
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+    }
+    .toast.show { opacity: 1; }
+    details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; }
+    pre {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      overflow: auto;
+      margin: 8px 0 0;
     }
   </style>
 </head>
-<body class="font-sans antialiased min-h-screen flex flex-col pb-24 select-none">
-
-  <!-- トップヘッダー -->
-  <header class="sticky top-0 z-30 bg-dsp-bg/95 backdrop-blur-md border-b border-dsp-border px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
-        </svg>
-      </div>
-      <div>
-        <h1 class="text-base font-bold tracking-tight text-white leading-tight">Audio Tuner Studio</h1>
-        <p class="text-[11px] font-mono text-cyan-400" id="header-speed-info">343.5 m/s @ 20.0℃</p>
-      </div>
+<body>
+  <header>
+    <div>
+      <h1 class="title">Audio Tune Studio</h1>
+      <div class="sub" id="statusSub">準備完了</div>
     </div>
-    <div id="save-indicator" class="text-[11px] font-mono text-emerald-400 flex items-center gap-1 opacity-0 transition-opacity duration-300">
-      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> SAVED
-    </div>
+    <button class="ghost" id="micBtn" type="button">マイク有効化</button>
   </header>
 
-  <!-- トースト通知（alert代替） -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-dsp-panel border border-cyan-500/50 text-cyan-300 text-sm font-medium shadow-2xl pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
-    通知メッセージ
-  </div>
-
-  <!-- メインコンテンツエリア -->
-  <main class="flex-1 w-full max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
-
-    <!-- ========================================== -->
-    <!-- タブ1：タイムアライメント（TA）計算 -->
-    <!-- ========================================== -->
-    <section id="tab-ta" class="tab-content active space-y-4">
-      <!-- 気温設定カード -->
-      <div class="bg-dsp-card border border-dsp-border rounded-2xl p-4 shadow-lg">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">環境設定（車内温度）</h2>
-            <div class="flex items-baseline gap-2 mt-0.5">
-              <span class="text-2xl font-mono font-bold text-white" id="ta-temp-display">20.0</span>
-              <span class="text-sm text-slate-400">℃</span>
-              <span class="text-xs font-mono text-cyan-400 ml-2" id="ta-sound-speed">音速: 343.5 m/s</span>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="adjustTemp(-1)" class="w-10 h-10 rounded-xl bg-dsp-panel border border-dsp-border text-lg font-bold active:bg-cyan-500/20">-1</button>
-            <button onclick="adjustTemp(1)" class="w-10 h-10 rounded-xl bg-dsp-panel border border-dsp-border text-lg font-bold active:bg-cyan-500/20">+1</button>
-          </div>
-        </div>
-        <input type="range" id="ta-temp-slider" min="-10" max="50" step="0.5" value="20" class="w-full">
-        <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5">
-          <span>-10℃ (325.5m/s)</span>
-          <span>20℃ (343.5m/s)</span>
-          <span>50℃ (361.5m/s)</span>
-        </div>
-      </div>
-
-      <!-- アクションバー -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-slate-300 flex items-center gap-2">
-          <span>スピーカー構成</span>
-          <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-dsp-panel text-cyan-400 border border-dsp-border" id="ta-ch-count">9 CH</span>
-        </h2>
-        <div class="flex gap-2">
-          <button onclick="copyTAResults()" class="px-3.5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-cyan-900/30 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
-            </svg>
-            DSP転記用コピー
-          </button>
-          <button onclick="addTAChannel()" class="px-3 py-2.5 rounded-xl bg-dsp-panel border border-dsp-border hover:border-cyan-500/50 active:scale-95 text-slate-200 text-xs font-semibold flex items-center gap-1 transition">
-            + 追加
-          </button>
-        </div>
-      </div>
-
-      <!-- チャンネルリスト -->
-      <div id="ta-channel-list" class="space-y-3">
-        <!-- JSで動的生成 -->
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- タブ2：位相差・クロスオーバー合成シミュレーター -->
-    <!-- ========================================== -->
-    <section id="tab-phase" class="tab-content space-y-4">
-      <div class="bg-dsp-card border border-dsp-border rounded-2xl p-4 shadow-lg">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h2 class="text-sm font-bold text-white">周波数特性・合成シミュレーション</h2>
-            <p class="text-[11px] text-slate-400">2つのユニットの距離差と極性によるディップを可視化</p>
-          </div>
-          <div class="text-right">
-            <span class="text-[10px] font-mono text-slate-400 block">最大ディップ</span>
-            <span class="text-sm font-mono font-bold text-cyan-400" id="sim-max-dip">0.0 dB</span>
-          </div>
-        </div>
-
-        <!-- グラフCanvas -->
-        <div class="relative w-full bg-[#090c11] border border-dsp-border rounded-xl overflow-hidden" style="height: 240px;">
-          <canvas id="phaseCanvas" class="w-full h-full block"></canvas>
-        </div>
-
-        <!-- 凡例 -->
-        <div class="flex flex-wrap items-center justify-center gap-4 mt-3 text-[11px] font-mono">
-          <div class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-sky-400 inline-block"></span><span class="text-slate-300">High (LP/HP側)</span></div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span><span class="text-slate-300">Low (LP側)</span></div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-1 bg-emerald-400 inline-block rounded"></span><span class="text-white font-semibold">合成特性</span></div>
-        </div>
-      </div>
-
-      <!-- パラメータ操作パネル -->
-      <div class="bg-dsp-card border border-dsp-border rounded-2xl p-4 space-y-5">
-        <!-- クロスオーバー周波数 -->
-        <div>
-          <div class="flex justify-between items-center mb-2">
-            <label class="text-xs font-semibold text-slate-300">クロスオーバー周波数 (Hz)</label>
-            <span class="text-base font-mono font-bold text-cyan-400" id="sim-freq-val">80 Hz</span>
-          </div>
-          <input type="range" id="sim-freq-slider" min="20" max="5000" step="1" value="80" class="w-full">
-          <div class="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar">
-            <button onclick="setSimFreq(63)" class="px-2.5 py-1.5 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-300">63Hz</button>
-            <button onclick="setSimFreq(80)" class="px-2.5 py-1.5 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-300">80Hz</button>
-            <button onclick="setSimFreq(250)" class="px-2.5 py-1.5 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-300">250Hz</button>
-            <button onclick="setSimFreq(800)" class="px-2.5 py-1.5 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-300">800Hz</button>
-            <button onclick="setSimFreq(3150)" class="px-2.5 py-1.5 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-300">3.15kHz</button>
-          </div>
-        </div>
-
-        <!-- 距離差 -->
-        <div>
-          <div class="flex justify-between items-center mb-2">
-            <label class="text-xs font-semibold text-slate-300">ユニット間の距離差 / 遅延差</label>
-            <div class="text-right font-mono">
-              <span class="text-base font-bold text-white" id="sim-dist-val">0.0 cm</span>
-              <span class="text-xs text-slate-400 ml-1" id="sim-delay-val">(0.00 ms)</span>
-            </div>
-          </div>
-          <input type="range" id="sim-dist-slider" min="-150" max="150" step="0.5" value="0" class="w-full">
-        </div>
-
-        <!-- スロープ & 極性 -->
-        <div class="grid grid-cols-2 gap-3 pt-1">
-          <div>
-            <label class="text-xs font-semibold text-slate-300 block mb-2">スロープ (dB/oct)</label>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button onclick="setSimSlope(6)" data-slope="6" class="sim-slope-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-xs font-mono font-bold">6 dB</button>
-              <button onclick="setSimSlope(12)" data-slope="12" class="sim-slope-btn py-2.5 rounded-xl bg-cyan-600/20 border border-cyan-500 text-cyan-300 text-xs font-mono font-bold">12 dB</button>
-              <button onclick="setSimSlope(18)" data-slope="18" class="sim-slope-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-xs font-mono font-bold">18 dB</button>
-              <button onclick="setSimSlope(24)" data-slope="24" class="sim-slope-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-xs font-mono font-bold">24 dB</button>
-            </div>
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-300 block mb-2">Low側の極性</label>
-            <button id="sim-polarity-btn" onclick="toggleSimPolarity()" class="w-full h-[84px] rounded-xl bg-dsp-panel border-2 border-emerald-500/60 text-emerald-400 flex flex-col items-center justify-center gap-1 active:scale-95 transition">
-              <span class="text-2xl font-mono font-bold" id="sim-polarity-text">0°</span>
-              <span class="text-[11px] font-semibold" id="sim-polarity-sub">正相 (Normal)</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- タブ3：簡易RTA＆トーンジェネレーター -->
-    <!-- ========================================== -->
-    <section id="tab-rta" class="tab-content space-y-4">
-      <!-- RTA スペクトラムアナライザ -->
-      <div class="bg-dsp-card border border-dsp-border rounded-2xl p-4 shadow-lg">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h2 class="text-sm font-bold text-white">簡易RTA (20Hz - 20kHz)</h2>
-            <p class="text-[11px] text-slate-400">マイク自動補正OFFで生音を取得</p>
-          </div>
-          <button id="mic-toggle-btn" onclick="toggleMic()" class="px-4 py-2.5 rounded-xl bg-dsp-panel border border-cyan-500/50 text-cyan-400 text-xs font-bold flex items-center gap-2 active:scale-95 transition">
-            <span class="w-2 h-2 rounded-full bg-slate-500" id="mic-dot"></span>
-            <span id="mic-btn-text">マイク開始</span>
-          </button>
-        </div>
-
-        <div class="relative w-full bg-[#090c11] border border-dsp-border rounded-xl overflow-hidden" style="height: 200px;">
-          <canvas id="rtaCanvas" class="w-full h-full block"></canvas>
-          <div id="rta-overlay" class="absolute inset-0 flex items-center justify-center bg-[#090c11]/70 text-xs text-slate-400 font-mono">
-            「マイク開始」をタップして測定開始
-          </div>
-        </div>
-      </div>
-
-      <!-- トーンジェネレーター -->
-      <div class="bg-dsp-card border border-dsp-border rounded-2xl p-4 space-y-4 shadow-lg">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-white">トーンジェネレーター</h2>
-          <span id="tone-status" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-dsp-panel text-slate-400">STOPPED</span>
-        </div>
-
-        <!-- 波形タイプ選択 -->
-        <div class="grid grid-cols-3 gap-2">
-          <button onclick="setToneType('sine')" data-tone="sine" class="tone-type-btn py-2.5 rounded-xl bg-cyan-600/20 border border-cyan-500 text-cyan-300 text-xs font-bold">サイン波</button>
-          <button onclick="setToneType('pink')" data-tone="pink" class="tone-type-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-slate-300 text-xs font-bold">ピンクノイズ</button>
-          <button onclick="setToneType('white')" data-tone="white" class="tone-type-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-slate-300 text-xs font-bold">ホワイトノイズ</button>
-        </div>
-
-        <!-- サイン波周波数 -->
-        <div id="sine-freq-panel">
-          <div class="flex justify-between items-center mb-2">
-            <label class="text-xs font-semibold text-slate-300">周波数</label>
-            <span class="text-lg font-mono font-bold text-cyan-400" id="tone-freq-val">1000 Hz</span>
-          </div>
-          <input type="range" id="tone-freq-slider" min="0" max="1000" step="1" value="566" class="w-full">
-          <div class="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar">
-            <button onclick="setToneFreq(50)" class="px-3 py-2 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-200">50Hz</button>
-            <button onclick="setToneFreq(100)" class="px-3 py-2 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-200">100Hz</button>
-            <button onclick="setToneFreq(1000)" class="px-3 py-2 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-200">1kHz</button>
-            <button onclick="setToneFreq(5000)" class="px-3 py-2 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-200">5kHz</button>
-            <button onclick="setToneFreq(10000)" class="px-3 py-2 rounded-lg bg-dsp-panel border border-dsp-border text-xs font-mono text-slate-200">10kHz</button>
-          </div>
-        </div>
-
-        <!-- 出力チャンネル & 音量 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-          <div>
-            <label class="text-xs font-semibold text-slate-300 block mb-2">出力チャンネル</label>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button onclick="setTonePan(-1)" data-pan="-1" class="tone-pan-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-xs font-mono font-bold">L</button>
-              <button onclick="setTonePan(0)" data-pan="0" class="tone-pan-btn py-2.5 rounded-xl bg-cyan-600/20 border border-cyan-500 text-cyan-300 text-xs font-mono font-bold">L+R</button>
-              <button onclick="setTonePan(1)" data-pan="1" class="tone-pan-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-xs font-mono font-bold">R</button>
-            </div>
-          </div>
-          <div>
-            <div class="flex justify-between items-center mb-2">
-              <label class="text-xs font-semibold text-slate-300">音量 (安全のため低め推奨)</label>
-              <span class="text-xs font-mono text-white" id="tone-vol-val">20%</span>
-            </div>
-            <input type="range" id="tone-vol-slider" min="0" max="100" step="1" value="20" class="w-full mt-2">
-          </div>
-        </div>
-
-        <!-- 再生/停止ボタン -->
-        <button id="tone-play-btn" onclick="toggleTone()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-cyan-900/40 transition flex items-center justify-center gap-2">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          テストトーン再生
-        </button>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- タブ4：調整メモ＆プリセット管理 -->
-    <!-- ========================================== -->
-    <section id="tab-presets" class="tab-content space-y-4">
-      <!-- プリセット保存 -->
-      <div class="bg-dsp-card border border-dsp-border rounded-2xl p-4 space-y-3 shadow-lg">
-        <h2 class="text-sm font-bold text-white">現在の設定をプリセット保存</h2>
-        <p class="text-[11px] text-slate-400">TA全チャンネル・気温・シミュレーター設定をまとめて保存します</p>
-        <div class="flex gap-2">
-          <input type="text" id="preset-name-input" placeholder="例: プリセットA (ボーカル重視)" class="flex-1 px-3.5 py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-          <button onclick="savePreset()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white text-sm font-bold whitespace-nowrap transition">
-            保存
-          </button>
-        </div>
-      </div>
-
-      <!-- 保存済みプリセット一覧 -->
-      <div class="bg-dsp-card border border-dsp-border rounded-2xl p-4 space-y-3 shadow-lg">
-        <h2 class="text-sm font-bold text-white">保存済みプリセット</h2>
-        <div id="preset-list" class="space-y-2">
-          <!-- JSで動的生成 -->
-        </div>
-      </div>
-
-      <!-- 調整メモ -->
-      <div class="bg-dsp-card border border-dsp-border rounded-2xl p-4 space-y-3 shadow-lg">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-white">調整メモ（自動保存）</h2>
-          <span class="text-[11px] text-slate-500 font-mono">localStorage</span>
-        </div>
-        <textarea id="tuning-memo" rows="6" placeholder="音場の印象、ボーカルの定位、次に試したいクロスオーバーやEQのポイントなどをメモできます..." class="w-full p-3.5 rounded-xl bg-dsp-panel border border-dsp-border text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 leading-relaxed"></textarea>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- 下部固定ナビゲーションタブバー -->
-  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-dsp-bg/95 backdrop-blur-lg border-t border-dsp-border pb-[env(safe-area-inset-bottom)]">
-    <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
-      <button onclick="switchTab('ta')" data-tab="ta" class="nav-btn flex flex-col items-center justify-center gap-1 text-cyan-400">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span class="text-[10px] font-bold">TA計算</span>
-      </button>
-      <button onclick="switchTab('phase')" data-tab="phase" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
-        <span class="text-[10px] font-bold">位相差</span>
-      </button>
-      <button onclick="switchTab('rta')" data-tab="rta" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-        <span class="text-[10px] font-bold">RTA/音</span>
-      </button>
-      <button onclick="switchTab('presets')" data-tab="presets" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-        <span class="text-[10px] font-bold">メモ/保存</span>
-      </button>
-    </div>
+  <nav>
+    <button class="tab active" data-tab="wizard">測定</button>
+    <button class="tab" data-tab="ta">TA計算</button>
+    <button class="tab" data-tab="phase">位相差</button>
+    <button class="tab" data-tab="io">JSON/転記</button>
   </nav>
 
+  <div class="toast" id="toast"></div>
+
+  <main>
+    <!-- 測定ウィザード -->
+    <section class="panel active" id="tab-wizard">
+      <div class="card">
+        <div class="queue" id="chQueue"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          <div>
+            <div class="sub">対象チャンネル</div>
+            <div class="kpi" id="curChName">L TW</div>
+          </div>
+          <span class="badge NONE" id="curBadge">未測定</span>
+        </div>
+        <div class="sub" id="curReason">PCで対象ch以外をミュートしてから測定してください。</div>
+        <div style="margin-top:14px;">
+          <button class="primary hero" id="measureBtn" type="button">3連測定して次へ</button>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button id="singleBtn" type="button">1回だけ測定</button>
+          <button id="nextBtn" type="button">次のchへ</button>
+          <button id="flipMemoBtn" type="button">極性メモ反転</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <canvas id="corrCanvas" width="840" height="190"></canvas>
+        <details style="margin-top:12px;">
+          <summary>詳細設定（ゲイン・探索幅・デモ測定）</summary>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label>車内気温 (℃)</label>
+              <input type="number" id="tempInput" step="0.5" />
+            </div>
+            <div>
+              <label>探索ウィンドウ (±ms)</label>
+              <input type="number" id="winInput" step="0.2" min="0.5" max="15" />
+            </div>
+            <div>
+              <label>自動ゲイン現在値</label>
+              <input type="number" id="gainInput" step="0.01" min="0.02" max="0.8" />
+            </div>
+            <div>
+              <label>基準チャンネル (Ref)</label>
+              <select id="refSelect"></select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button id="demoBtn" type="button">デモ測定（マイク不要）</button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- TA計算 -->
+    <section class="panel" id="tab-ta">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <div>
+            <div class="sub">音速（気温補正）</div>
+            <div id="soundSpeedText" style="font-weight:700;">—</div>
+          </div>
+          <button id="addChBtn" type="button">+ ch追加</button>
+        </div>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ch</th>
+                <th>距離(cm)</th>
+                <th>極性</th>
+                <th>到達(ms)</th>
+                <th>Δ(ms)</th>
+                <th>DSP入力(ms)</th>
+                <th>状態</th>
+              </tr>
+            </thead>
+            <tbody id="taBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 位相差簡易シミュレータ -->
+    <section class="panel" id="tab-phase">
+      <div class="card">
+        <div class="grid-2">
+          <div>
+            <label>クロスオーバー周波数 (Hz)</label>
+            <input type="number" id="xoFreq" value="2500" step="50" />
+          </div>
+          <div>
+            <label>遅延差 Δt (ms)</label>
+            <input type="number" id="xoDelay" value="0.20" step="0.05" />
+          </div>
+          <div>
+            <label>相手ch極性</label>
+            <select id="xoPol">
+              <option value="1">0° (同相)</option>
+              <option value="-1">180° (逆相)</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:14px;" id="phaseResult">—</div>
+      </div>
+    </section>
+
+    <!-- JSON / 転記 -->
+    <section class="panel" id="tab-io">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <button class="primary" id="copyAtfBtn" type="button">ATF転記用をコピー</button>
+          <button id="exportJsonBtn" type="button">JSON書き出し</button>
+          <button id="importJsonBtn" type="button">JSON読み込み</button>
+          <button id="resetBtn" type="button">初期化</button>
+          <input type="file" id="jsonFile" accept="application/json" style="display:none;" />
+        </div>
+        <pre id="atfPreview"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div class="dock">
+    <button class="primary" id="dockCopyBtn" type="button">ATF転記用をコピー</button>
+  </div>
+
   <script>
-    // ==========================================
-    // 状態管理 & localStorage
-    // ==========================================
-    const STORAGE_KEY = 'audio_tuner_studio_v1';
-
-    const DEFAULT_CHANNELS = [
-      { id: 1, name: 'TW L', distance: 120.0, polarity: 0, offsetMs: 0.0 },
-      { id: 2, name: 'TW R', distance: 80.0, polarity: 0, offsetMs: 0.0 },
-      { id: 3, name: 'High-Mid L', distance: 125.0, polarity: 0, offsetMs: 0.0 },
-      { id: 4, name: 'High-Mid R', distance: 85.0, polarity: 0, offsetMs: 0.0 },
-      { id: 5, name: 'Low-Mid L', distance: 135.0, polarity: 0, offsetMs: 0.0 },
-      { id: 6, name: 'Low-Mid R', distance: 95.0, polarity: 0, offsetMs: 0.0 },
-      { id: 7, name: 'WF L', distance: 145.0, polarity: 0, offsetMs: 0.0 },
-      { id: 8, name: 'WF R', distance: 105.0, polarity: 0, offsetMs: 0.0 },
-      { id: 9, name: 'SW', distance: 210.0, polarity: 0, offsetMs: 0.0 }
-    ];
-
-    let state = {
-      temp: 20.0,
-      channels: JSON.parse(JSON.stringify(DEFAULT_CHANNELS)),
-      sim: {
-        freq: 80,
-        distDiff: 0.0,
-        slope: 12,
-        polarity: 0 // 0 or 180
-      },
-      memo: '',
-      presets: []
+    const STORAGE_KEY = "audio_tune_studio_v1";
+    const DEFAULT_STATE = {
+      tempC: 22,
+      windowMs: 1.8,
+      outputGain: 0.25,
+      refId: "l_tw",
+      selectedId: "l_tw",
+      channels: [
+        { id: "l_tw", name: "L TW", distCm: 95, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
+        { id: "r_tw", name: "R TW", distCm: 115, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
+        { id: "l_mid", name: "L MID", distCm: 100, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
+        { id: "r_mid", name: "R MID", distCm: 120, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
+        { id: "l_wf", name: "L WF", distCm: 105, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
+        { id: "r_wf", name: "R WF", distCm: 125, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
+        { id: "sw", name: "SUB", distCm: 185, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" }
+      ],
+      lastCorr: null
     };
+
+    let state = loadState();
+    let audioCtx = null;
+    let micStream = null;
 
     function loadState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          state = {
-            ...state,
-            ...parsed,
-            sim: { ...state.sim, ...(parsed.sim || {}) }
-          };
-        }
-      } catch (e) {
-        console.error('Failed to load state:', e);
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
       }
     }
-
-    let saveTimeout = null;
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        const indicator = document.getElementById('save-indicator');
-        indicator.style.opacity = '1';
-        clearTimeout(saveTimeout);
-        saveTimeout = setTimeout(() => { indicator.style.opacity = '0'; }, 1200);
-      } catch (e) {
-        console.error('Failed to save state:', e);
-      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.remove('opacity-0', '-translate-y-2');
-      toast.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => {
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        toast.classList.add('opacity-0', '-translate-y-2');
-      }, 2200);
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2200);
     }
-
     function getSoundSpeed() {
-      return 331.5 + 0.6 * state.temp; // m/s
+      const mps = 331.5 + 0.6 * Number(state.tempC || 20);
+      return { mps, cmPerMs: mps / 10 };
+    }
+    function getCh(id) {
+      return state.channels.find(c => c.id === id) || state.channels[0];
     }
 
-    // ==========================================
-    // タブ切り替え
-    // ==========================================
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.getElementById('tab-' + tabId).classList.add('active');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        if (btn.dataset.tab === tabId) {
-          btn.classList.remove('text-slate-400');
-          btn.classList.add('text-cyan-400');
-        } else {
-          btn.classList.remove('text-cyan-400');
-          btn.classList.add('text-slate-400');
-        }
+    // タブ切替
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        renderAll();
       });
-
-      if (tabId === 'phase') {
-        requestAnimationFrame(() => drawPhaseGraph());
-      } else if (tabId === 'rta') {
-        requestAnimationFrame(() => resizeRTACanvas());
-      }
-    }
-
-    // ==========================================
-    // タブ1：タイムアライメント（TA）計算
-    // ==========================================
-    function updateTempUI() {
-      const v = getSoundSpeed();
-      document.getElementById('ta-temp-display').textContent = state.temp.toFixed(1);
-      document.getElementById('ta-temp-slider').value = state.temp;
-      document.getElementById('ta-sound-speed').textContent = `音速: ${v.toFixed(1)} m/s`;
-      document.getElementById('header-speed-info').textContent = `${v.toFixed(1)} m/s @ ${state.temp.toFixed(1)}℃`;
-    }
-
-    function adjustTemp(delta) {
-      state.temp = Math.max(-10, Math.min(50, Math.round((state.temp + delta) * 2) / 2));
-      updateTempUI();
-      renderTAChannels();
-      drawPhaseGraph();
-      saveState();
-    }
-
-    document.getElementById('ta-temp-slider').addEventListener('input', (e) => {
-      state.temp = parseFloat(e.target.value);
-      updateTempUI();
-      renderTAChannels();
-      drawPhaseGraph();
-      saveState();
     });
 
-    function computeTA() {
-      const vCmPerMs = getSoundSpeed() / 10; // (m/s) * 100cm / 1000ms = v / 10 cm/ms
-      // 各チャンネルの「実効距離（物理距離 - オフセット距離相当）」を考慮するか、単純に物理距離から基準を出してオフセットmsを加算
-      const maxDist = state.channels.length ? Math.max(...state.channels.map(c => Number(c.distance) || 0)) : 0;
-
-      return state.channels.map(ch => {
-        const dist = Number(ch.distance) || 0;
-        const offsetMs = Number(ch.offsetMs) || 0;
-        const diffCm = maxDist - dist;
-        const rawDelayMs = diffCm / vCmPerMs;
-        const finalDelayMs = Math.max(0, rawDelayMs + offsetMs);
-        const finalDistCm = finalDelayMs * vCmPerMs;
-        const isRef = dist === maxDist && offsetMs === 0;
-        return {
-          ...ch,
-          diffCm,
-          finalDelayMs,
-          finalDistCm,
-          isRef
-        };
-      });
-    }
-
-    function renderTAChannels() {
-      const listEl = document.getElementById('ta-channel-list');
-      const computed = computeTA();
-      document.getElementById('ta-ch-count').textContent = `${computed.length} CH`;
-
-      listEl.innerHTML = computed.map((ch, idx) => `
-        <div class="bg-dsp-card border ${ch.isRef ? 'border-cyan-500/60' : 'border-dsp-border'} rounded-2xl p-3.5 shadow-md">
-          <!-- 上段：チャンネル名・基準バッジ・削除 -->
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div class="flex items-center gap-2 flex-1 min-w-0">
-              <input type="text" value="${escapeHtml(ch.name)}" onchange="updateChannel(${ch.id}, 'name', this.value)"
-                class="bg-dsp-panel border border-dsp-border rounded-lg px-2.5 py-1.5 text-sm font-bold text-white w-full max-w-[160px] focus:outline-none focus:border-cyan-500">
-              ${ch.isRef ? '<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 whitespace-nowrap">基準</span>' : ''}
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="toggleChannelPolarity(${ch.id})"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border transition ${ch.polarity === 180 ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-dsp-panel border-dsp-border text-slate-300'}">
-                ${ch.polarity}°
-              </button>
-              <button onclick="deleteTAChannel(${ch.id})" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 active:bg-red-500/10 transition" aria-label="削除">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- 中段：入力（距離 / 微調整オフセット） & 結果表示 -->
-          <div class="grid grid-cols-12 gap-2.5 items-center">
-            <div class="col-span-4">
-              <label class="block text-[10px] text-slate-400 mb-1">物理距離 (cm)</label>
-              <input type="number" step="0.5" value="${ch.distance}" oninput="updateChannel(${ch.id}, 'distance', parseFloat(this.value) || 0)"
-                class="w-full bg-dsp-panel border border-dsp-border rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-white focus:outline-none focus:border-cyan-500">
-            </div>
-            <div class="col-span-3">
-              <label class="block text-[10px] text-slate-400 mb-1">微調整 (ms)</label>
-              <input type="number" step="0.01" value="${ch.offsetMs}" oninput="updateChannel(${ch.id}, 'offsetMs', parseFloat(this.value) || 0)"
-                class="w-full bg-dsp-panel border border-dsp-border rounded-xl px-2 py-2 text-sm font-mono text-slate-200 focus:outline-none focus:border-cyan-500">
-            </div>
-            <div class="col-span-5 text-right bg-[#090c11] border border-dsp-border rounded-xl px-3 py-1.5">
-              <div class="text-lg font-mono font-bold text-cyan-400 leading-tight">${ch.finalDelayMs.toFixed(2)}<span class="text-[11px] text-slate-400 ml-0.5">ms</span></div>
-              <div class="text-[11px] font-mono text-slate-400">+${ch.finalDistCm.toFixed(1)} cm</div>
-            </div>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function updateChannel(id, field, value) {
-      const ch = state.channels.find(c => c.id === id);
-      if (ch) {
-        ch[field] = value;
-        saveState();
-        renderTAChannels();
-      }
-    }
-
-    function toggleChannelPolarity(id) {
-      const ch = state.channels.find(c => c.id === id);
-      if (ch) {
-        ch.polarity = ch.polarity === 0 ? 180 : 0;
-        saveState();
-        renderTAChannels();
-      }
-    }
-
-    function addTAChannel() {
-      const newId = state.channels.length ? Math.max(...state.channels.map(c => c.id)) + 1 : 1;
-      state.channels.push({ id: newId, name: `CH ${newId}`, distance: 100.0, polarity: 0, offsetMs: 0.0 });
-      saveState();
-      renderTAChannels();
-      showToast('チャンネルを追加しました');
-    }
-
-    function deleteTAChannel(id) {
-      if (state.channels.length <= 1) {
-        showToast('最低1チャンネル必要です');
-        return;
-      }
-      state.channels = state.channels.filter(c => c.id !== id);
-      saveState();
-      renderTAChannels();
-    }
-
-    function copyTAResults() {
-      const computed = computeTA();
-      const v = getSoundSpeed().toFixed(1);
-      let text = `[Audio Tuner Studio TA設定]\n`;
-      text += `気温: ${state.temp.toFixed(1)}℃ / 音速: ${v} m/s\n`;
-      text += `----------------------------\n`;
-      computed.forEach(ch => {
-        text += `${ch.name.padEnd(10, ' ')} | ${ch.finalDelayMs.toFixed(2)} ms | +${ch.finalDistCm.toFixed(1)} cm | ${ch.polarity}° (実測:${ch.distance}cm)\n`;
-      });
-
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('DSP転記用テキストをコピーしました');
-      } catch (e) {
-        showToast('コピーに失敗しました');
-      }
-      document.body.removeChild(ta);
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    // ==========================================
-    // タブ2：位相差・クロスオーバー合成シミュレーター
-    // ==========================================
-    function syncSimUI() {
-      document.getElementById('sim-freq-slider').value = state.sim.freq;
-      document.getElementById('sim-freq-val').textContent = state.sim.freq >= 1000 ? `${(state.sim.freq/1000).toFixed(2)} kHz` : `${state.sim.freq} Hz`;
-      document.getElementById('sim-dist-slider').value = state.sim.distDiff;
-      const vCmPerMs = getSoundSpeed() / 10;
-      const delayMs = state.sim.distDiff / vCmPerMs;
-      document.getElementById('sim-dist-val').textContent = `${state.sim.distDiff.toFixed(1)} cm`;
-      document.getElementById('sim-delay-val').textContent = `(${delayMs >= 0 ? '+' : ''}${delayMs.toFixed(2)} ms)`;
-
-      document.querySelectorAll('.sim-slope-btn').forEach(btn => {
-        if (parseInt(btn.dataset.slope) === state.sim.slope) {
-          btn.className = 'sim-slope-btn py-2.5 rounded-xl bg-cyan-600/20 border border-cyan-500 text-cyan-300 text-xs font-mono font-bold';
-        } else {
-          btn.className = 'sim-slope-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-slate-300 text-xs font-mono font-bold';
-        }
-      });
-
-      const polBtn = document.getElementById('sim-polarity-btn');
-      const polText = document.getElementById('sim-polarity-text');
-      const polSub = document.getElementById('sim-polarity-sub');
-      if (state.sim.polarity === 180) {
-        polBtn.className = 'w-full h-[84px] rounded-xl bg-amber-500/15 border-2 border-amber-500 text-amber-400 flex flex-col items-center justify-center gap-1 active:scale-95 transition';
-        polText.textContent = '180°';
-        polSub.textContent = '逆相 (Invert)';
-      } else {
-        polBtn.className = 'w-full h-[84px] rounded-xl bg-dsp-panel border-2 border-emerald-500/60 text-emerald-400 flex flex-col items-center justify-center gap-1 active:scale-95 transition';
-        polText.textContent = '0°';
-        polSub.textContent = '正相 (Normal)';
-      }
-    }
-
-    document.getElementById('sim-freq-slider').addEventListener('input', (e) => {
-      state.sim.freq = parseInt(e.target.value);
-      syncSimUI();
-      drawPhaseGraph();
-      saveState();
-    });
-
-    document.getElementById('sim-dist-slider').addEventListener('input', (e) => {
-      state.sim.distDiff = parseFloat(e.target.value);
-      syncSimUI();
-      drawPhaseGraph();
-      saveState();
-    });
-
-    function setSimFreq(f) {
-      state.sim.freq = f;
-      syncSimUI();
-      drawPhaseGraph();
-      saveState();
-    }
-
-    function setSimSlope(s) {
-      state.sim.slope = s;
-      syncSimUI();
-      drawPhaseGraph();
-      saveState();
-    }
-
-    function toggleSimPolarity() {
-      state.sim.polarity = state.sim.polarity === 0 ? 180 : 0;
-      syncSimUI();
-      drawPhaseGraph();
-      saveState();
-    }
-
-    // 複素数計算ヘルパー（バターワースフィルタ近似）
-    function cAdd(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
-    function cMul(a, b) { return [a[0]*b[0] - a[1]*b[1], a[0]*b[1] + a[1]*b[0]]; }
-    function cDiv(a, b) {
-      const d = b[0]*b[0] + b[1]*b[1];
-      return [(a[0]*b[0] + a[1]*b[1])/d, (a[1]*b[0] - a[0]*b[1])/d];
-    }
-    function cAbs(a) { return Math.sqrt(a[0]*a[0] + a[1]*a[1]); }
-
-    function butterworthLP(f, fc, order) {
-      // s = j * (f / fc)
-      const w = f / fc;
-      let res = [1, 0];
-      const poles = order;
-      for (let k = 1; k <= poles; k++) {
-        const theta = Math.PI * (2*k + poles - 1) / (2 * poles);
-        const pk = [Math.cos(theta), Math.sin(theta)];
-        const denom = [-pk[0], w - pk[1]]; // s - pk
-        res = cDiv(res, denom);
-      }
-      return res;
-    }
-
-    function butterworthHP(f, fc, order) {
-      const w = f / fc;
-      let num = [1, 0];
-      let res = [1, 0];
-      for (let k = 1; k <= order; k++) {
-        const theta = Math.PI * (2*k + order - 1) / (2 * order);
-        const pk = [Math.cos(theta), Math.sin(theta)];
-        const denom = [-pk[0], w - pk[1]];
-        res = cDiv(cMul(res, [0, w]), denom);
-      }
-      return res;
-    }
-
-    function drawPhaseGraph() {
-      const canvas = document.getElementById('phaseCanvas');
-      if (!canvas) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      if (rect.width === 0) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-
-      const W = rect.width;
-      const H = rect.height;
-      const padL = 34, padR = 12, padT = 16, padB = 24;
-      const gW = W - padL - padR;
-      const gH = H - padT - padB;
-
-      // 背景グリッド
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#090c11';
-      ctx.fillRect(0, 0, W, H);
-
-      const fc = state.sim.freq;
-      const fMin = Math.max(10, fc / 8);
-      const fMax = Math.min(24000, fc * 8);
-      const logMin = Math.log10(fMin);
-      const logMax = Math.log10(fMax);
-
-      const dbMin = -24, dbMax = 9;
-      const fToX = f => padL + ((Math.log10(f) - logMin) / (logMax - logMin)) * gW;
-      const dbToY = db => padT + ((dbMax - Math.max(dbMin, Math.min(dbMax, db))) / (dbMax - dbMin)) * gH;
-
-      // 水平グリッド (dB)
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1;
-      ctx.font = '10px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#64748b';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      [-24, -18, -12, -6, 0, 6].forEach(db => {
-        const y = dbToY(db);
-        ctx.beginPath();
-        ctx.moveTo(padL, y);
-        ctx.lineTo(W - padR, y);
-        ctx.strokeStyle = db === 0 ? '#334155' : '#1e293b';
-        ctx.stroke();
-        ctx.fillText(`${db > 0 ? '+' : ''}${db}`, padL - 5, y);
-      });
-
-      // クロスオーバー周波数ライン
-      const xFc = fToX(fc);
-      ctx.strokeStyle = 'rgba(6, 182, 212, 0.35)';
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(xFc, padT);
-      ctx.lineTo(xFc, H - padB);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#22d3ee';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(fc >= 1000 ? `${(fc/1000).toFixed(2)}k` : `${fc}Hz`, xFc, H - padB + 6);
-
-      // 特性計算
-      const order = state.sim.slope / 6;
-      const vCmPerMs = getSoundSpeed() / 10;
-      const delaySec = (state.sim.distDiff / vCmPerMs) / 1000;
-      const polSign = state.sim.polarity === 180 ? -1 : 1;
-
-      const steps = 220;
-      const ptsHP = [], ptsLP = [], ptsSum = [];
-      let minSumDbInCross = 99;
-
-      for (let i = 0; i <= steps; i++) {
-        const f = Math.pow(10, logMin + (logMax - logMin) * (i / steps));
-        const hp = butterworthHP(f, fc, order);
-        const lpRaw = butterworthLP(f, fc, order);
-
-        // Low側に極性と遅延(位相回転 e^{-j 2π f τ})を適用
-        const phi = -2 * Math.PI * f * delaySec;
-        const rot = [Math.cos(phi) * polSign, Math.sin(phi) * polSign];
-        const lp = cMul(lpRaw, rot);
-
-        const sum = cAdd(hp, lp);
-        const dbHP = 20 * Math.log10(Math.max(1e-4, cAbs(hp)));
-        const dbLP = 20 * Math.log10(Math.max(1e-4, cAbs(lp)));
-        const dbSum = 20 * Math.log10(Math.max(1e-4, cAbs(sum)));
-
-        if (f >= fc * 0.5 && f <= fc * 2.0) {
-          if (dbSum < minSumDbInCross) minSumDbInCross = dbSum;
-        }
-
-        const x = fToX(f);
-        ptsHP.push([x, dbToY(dbHP)]);
-        ptsLP.push([x, dbToY(dbLP)]);
-        ptsSum.push([x, dbToY(dbSum)]);
-      }
-
-      const drawLine = (pts, color, width) => {
-        ctx.beginPath();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
-        ctx.stroke();
-      };
-
-      drawLine(ptsHP, 'rgba(56, 189, 248, 0.7)', 1.5);
-      drawLine(ptsLP, 'rgba(251, 191, 36, 0.7)', 1.5);
-      drawLine(ptsSum, '#34d399', 2.8);
-
-      const dipEl = document.getElementById('sim-max-dip');
-      if (minSumDbInCross < -20) {
-        dipEl.textContent = `${minSumDbInCross.toFixed(1)} dB`;
-        dipEl.className = 'text-sm font-mono font-bold text-red-400';
-      } else if (minSumDbInCross < -3) {
-        dipEl.textContent = `${minSumDbInCross.toFixed(1)} dB`;
-        dipEl.className = 'text-sm font-mono font-bold text-amber-400';
-      } else {
-        dipEl.textContent = `${minSumDbInCross.toFixed(1)} dB`;
-        dipEl.className = 'text-sm font-mono font-bold text-emerald-400';
-      }
-    }
-
-    // ==========================================
-    // タブ3：簡易RTA＆トーンジェネレーター (Web Audio API)
-    // ==========================================
-    let audioCtx = null;
-    let micStream = null;
-    let analyser = null;
-    let rtaAnimId = null;
-
-    function getAudioCtx() {
+    // マイク有効化
+    async function ensureAudio() {
       if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContextClass();
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-      return audioCtx;
-    }
-
-    function resizeRTACanvas() {
-      const canvas = document.getElementById('rtaCanvas');
-      if (!canvas) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      if (rect.width === 0) return;
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-    }
-
-    async function toggleMic() {
-      const btnText = document.getElementById('mic-btn-text');
-      const dot = document.getElementById('mic-dot');
-      const overlay = document.getElementById('rta-overlay');
-
-      if (micStream) {
-        micStream.getTracks().forEach(t => t.stop());
-        micStream = null;
-        cancelAnimationFrame(rtaAnimId);
-        btnText.textContent = 'マイク開始';
-        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-        overlay.style.display = 'flex';
-        return;
-      }
-
-      try {
-        const ctx = getAudioCtx();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+      if (!micStream && navigator.mediaDevices?.getUserMedia) {
         micStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: false,
@@ -926,319 +416,360 @@
             autoGainControl: false
           }
         });
-        const source = ctx.createMediaStreamSource(micStream);
-        analyser = ctx.createAnalyser();
-        analyser.fftSize = 4096;
-        analyser.smoothingTimeConstant = 0.78;
-        source.connect(analyser);
-
-        resizeRTACanvas();
-        overlay.style.display = 'none';
-        btnText.textContent = '停止';
-        dot.className = 'w-2 h-2 rounded-full bg-red-500 animate-pulse';
-        drawRTA();
-      } catch (e) {
-        showToast('マイクへのアクセスが許可されていません');
-        console.error(e);
+        document.getElementById("micBtn").textContent = "マイク有効";
       }
     }
 
-    function drawRTA() {
-      rtaAnimId = requestAnimationFrame(drawRTA);
-      const canvas = document.getElementById('rtaCanvas');
-      if (!canvas || !analyser) return;
-      const ctx = canvas.getContext('2d');
-      const W = canvas.width;
-      const H = canvas.height;
+    function generateLogSweep(sr, sec = 0.16, f0 = 400, f1 = 12000) {
+      const n = Math.floor(sr * sec);
+      const out = new Float32Array(n);
+      const k = Math.log(f1 / f0);
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        const env = Math.sin(Math.min(1, i / (sr * 0.008)) * Math.PI * 0.5)
+                  * Math.sin(Math.min(1, (n - i) / (sr * 0.008)) * Math.PI * 0.5);
+        out[i] = Math.sin(2 * Math.PI * f0 * sec * (Math.exp(k * t / sec) - 1) / k) * env;
+      }
+      return out;
+    }
 
-      const bufferLength = analyser.frequencyBinCount;
-      const dataArray = new Uint8Array(bufferLength);
-      analyser.getByteFrequencyData(dataArray);
+    function captureSweep(sweep, gainVal, tailSec = 0.12) {
+      const sr = audioCtx.sampleRate;
+      const outBuf = audioCtx.createBuffer(1, sweep.length, sr);
+      outBuf.copyToChannel(sweep, 0);
+      const src = audioCtx.createBufferSource();
+      src.buffer = outBuf;
+      const gainNode = audioCtx.createGain();
+      gainNode.gain.value = gainVal;
+      src.connect(gainNode).connect(audioCtx.destination);
 
-      ctx.fillStyle = '#090c11';
-      ctx.fillRect(0, 0, W, H);
+      const micSrc = audioCtx.createMediaStreamSource(micStream);
+      const proc = audioCtx.createScriptProcessor(4096, 1, 1);
+      const recLen = Math.floor(sr * (sweep.length / sr + tailSec));
+      const buf = [];
+      let peak = 0;
+      let clips = 0;
 
-      const sampleRate = audioCtx.sampleRate;
-      const minFreq = 20, maxFreq = 20000;
-      const logMin = Math.log10(minFreq), logMax = Math.log10(maxFreq);
+      return new Promise(resolve => {
+        proc.onaudioprocess = e => {
+          const d = e.inputBuffer.getChannelData(0);
+          for (let i = 0; i < d.length; i++) {
+            const v = d[i];
+            const a = Math.abs(v);
+            if (a > peak) peak = a;
+            if (a >= 0.995) clips++;
+            buf.push(v);
+          }
+          if (buf.length >= recLen) {
+            proc.disconnect();
+            micSrc.disconnect();
+            resolve({ captured: Float32Array.from(buf), peak, clips });
+          }
+        };
+        micSrc.connect(proc);
+        proc.connect(audioCtx.destination);
+        src.start();
+      });
+    }
 
-      // グリッド線
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1;
-      [50, 100, 200, 500, 1000, 2000, 5000, 10000].forEach(f => {
-        const x = ((Math.log10(f) - logMin) / (logMax - logMin)) * W;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
-        ctx.stroke();
+    async function autoGain(sr) {
+      let g = Math.min(0.7, Math.max(0.03, Number(state.outputGain || 0.25)));
+      const probe = generateLogSweep(sr, 0.04, 500, 8000);
+      for (let i = 0; i < 3; i++) {
+        const { peak, clips } = await captureSweep(probe, g, 0.05);
+        if (clips > 0 || peak > 0.5) g = Math.max(0.03, g * 0.65);
+        else if (peak < 0.12) g = Math.min(0.7, g * 1.45);
+        else break;
+      }
+      state.outputGain = Number(g.toFixed(3));
+      return state.outputGain;
+    }
+
+    function correlateLocal(sweep, captured, sr, ch) {
+      const { cmPerMs } = getSoundSpeed();
+      const ref = getCh(state.refId);
+      const expectedMs = Math.max(0, (ch.distCm - ref.distCm) / cmPerMs);
+      const winMs = Number(state.windowMs || 1.8);
+      const padMs = 4.0;
+      const minLag = Math.max(0, Math.floor(((expectedMs - (winMs + padMs)) / 1000) * sr));
+      const maxLag = Math.min(captured.length - sweep.length - 1, Math.ceil(((expectedMs + (winMs + padMs)) / 1000) * sr));
+
+      const lagsMs = [];
+      const env = [];
+      const signed = [];
+      let maxAbs = 1e-9;
+      let noiseSum = 0, noiseCnt = 0;
+
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let sum = 0;
+        for (let i = 0; i < sweep.length; i++) sum += sweep[i] * captured[lag + i];
+        const val = sum / sweep.length;
+        const ms = (lag / sr) * 1000;
+        const a = Math.abs(val);
+        lagsMs.push(ms);
+        signed.push(val);
+        env.push(a);
+        if (a > maxAbs) maxAbs = a;
+        if (Math.abs(ms - expectedMs) > winMs * 1.5) { noiseSum += a; noiseCnt++; }
+      }
+
+      const normEnv = env.map(v => v / maxAbs);
+      let bestIdx = 0;
+      for (let i = 1; i < normEnv.length; i++) {
+        if (normEnv[i] > normEnv[bestIdx]) bestIdx = i;
+      }
+
+      // 放物線補間
+      let arrivalMs = lagsMs[bestIdx] ?? expectedMs;
+      if (bestIdx > 0 && bestIdx < normEnv.length - 1) {
+        const y0 = normEnv[bestIdx - 1], y1 = normEnv[bestIdx], y2 = normEnv[bestIdx + 1];
+        const denom = y0 - 2 * y1 + y2;
+        if (Math.abs(denom) > 1e-9) {
+          const delta = Math.max(-0.5, Math.min(0.5, 0.5 * (y0 - y2) / denom));
+          arrivalMs += delta * (1000 / sr);
+        }
+      }
+
+      const noiseFloor = Math.max(1e-6, noiseSum / Math.max(1, noiseCnt));
+      const snrDb = 20 * Math.log10((env[bestIdx] || 1e-6) / noiseFloor);
+      return { arrivalMs, sign: (signed[bestIdx] || 0) >= 0 ? 1 : -1, snrDb, lagsMs, normEnv, expectedMs, winMs };
+    }
+
+    function selectRobust(runs) {
+      const valid = runs.filter(r => !r.clipped && Number.isFinite(r.arrivalMs) && r.snrDb >= 8);
+      if (valid.length < 2) return { ok: false, quality: "NG", reason: "クリップ/低SNR" };
+      if (valid.length === 2) {
+        const diff = Math.abs(valid[0].arrivalMs - valid[1].arrivalMs);
+        if (diff > 0.35) return { ok: false, quality: "NG", reason: "ばらつき大" };
+        return { ok: true, arrivalMs: (valid[0].arrivalMs + valid[1].arrivalMs) / 2, quality: diff > 0.18 ? "WARN" : "OK", reason: "2回採用" };
+      }
+      const pairs = [[0,1],[1,2],[0,2]];
+      let best = pairs[0], bestDiff = Infinity;
+      for (const [i,j] of pairs) {
+        const d = Math.abs(valid[i].arrivalMs - valid[j].arrivalMs);
+        if (d < bestDiff) { bestDiff = d; best = [i,j]; }
+      }
+      if (bestDiff > 0.35) return { ok: false, quality: "NG", reason: "ばらつき大" };
+      const [i,j] = best;
+      const k = [0,1,2].find(x => x !== i && x !== j);
+      const mean2 = (valid[i].arrivalMs + valid[j].arrivalMs) / 2;
+      if (Math.abs(valid[k].arrivalMs - mean2) >= 0.5) {
+        return { ok: true, arrivalMs: mean2, quality: "WARN", reason: "1回除外・2回採用" };
+      }
+      const sorted = [...valid].sort((a,b) => a.arrivalMs - b.arrivalMs);
+      const spread = sorted[2].arrivalMs - sorted[0].arrivalMs;
+      return { ok: true, arrivalMs: sorted[1].arrivalMs, quality: spread > 0.2 ? "WARN" : "OK", reason: `OK (±${spread.toFixed(2)}ms)` };
+    }
+
+    async function measureCurrent(count) {
+      const ch = getCh(state.selectedId);
+      try {
+        await ensureAudio();
+        const sr = audioCtx.sampleRate;
+        const gain = await autoGain(sr);
+        const sweep = generateLogSweep(sr, 0.16, 400, 12000);
+        const runs = [];
+        let lastRes = null;
+        for (let i = 0; i < count; i++) {
+          const { captured, clips } = await captureSweep(sweep, gain, 0.12);
+          const res = correlateLocal(sweep, captured, sr, ch);
+          runs.push({ ...res, clipped: clips > 0 });
+          lastRes = res;
+        }
+        if (lastRes) state.lastCorr = lastRes;
+
+        if (count === 1) {
+          const r = runs[0];
+          ch.arrivalMs = Number(r.arrivalMs.toFixed(2));
+          ch.quality = r.clipped || r.snrDb < 8 ? "NG" : "OK";
+          ch.reason = r.clipped ? "音割れ" : `SNR ${r.snrDb.toFixed(1)}dB`;
+        } else {
+          const pick = selectRobust(runs);
+          if (pick.ok) {
+            ch.arrivalMs = Number(pick.arrivalMs.toFixed(2));
+            ch.quality = pick.quality;
+            ch.reason = pick.reason;
+            if (pick.quality === "OK") advanceChannel();
+          } else {
+            ch.quality = "NG";
+            ch.reason = pick.reason;
+          }
+        }
+        saveState();
+        renderAll();
+        toast(`${ch.name}: ${ch.reason}`);
+      } catch (e) {
+        toast("測定エラー: " + e.message);
+      }
+    }
+
+    function advanceChannel() {
+      const idx = state.channels.findIndex(c => c.id === state.selectedId);
+      if (idx >= 0 && idx < state.channels.length - 1) {
+        state.selectedId = state.channels[idx + 1].id;
+      }
+    }
+
+    function renderAll() {
+      const { mps, cmPerMs } = getSoundSpeed();
+      document.getElementById("soundSpeedText").textContent = `${mps.toFixed(1)} m/s (${cmPerMs.toFixed(3)} cm/ms)`;
+      document.getElementById("tempInput").value = state.tempC;
+      document.getElementById("winInput").value = state.windowMs;
+      document.getElementById("gainInput").value = state.outputGain;
+
+      const refSel = document.getElementById("refSelect");
+      refSel.innerHTML = state.channels.map(c => `<option value="${c.id}" ${c.id===state.refId?"selected":""}>${c.name}</option>`).join("");
+
+      const q = document.getElementById("chQueue");
+      q.innerHTML = state.channels.map(c =>
+        `<div class="ch-chip ${c.id===state.selectedId?"active":""}" data-id="${c.id}">${c.name} <span class="badge ${c.quality}">${c.quality}</span></div>`
+      ).join("");
+      q.querySelectorAll(".ch-chip").forEach(el => el.onclick = () => { state.selectedId = el.dataset.id; saveState(); renderAll(); });
+
+      const cur = getCh(state.selectedId);
+      document.getElementById("curChName").textContent = cur.name;
+      const badge = document.getElementById("curBadge");
+      badge.className = "badge " + cur.quality;
+      badge.textContent = cur.quality === "NONE" ? "未測定" : cur.quality;
+      document.getElementById("curReason").textContent = `${cur.reason} / 到達: ${cur.arrivalMs ?? "—"} ms`;
+
+      // TA表
+      const ref = getCh(state.refId);
+      const deltas = state.channels.map(c => (c.arrivalMs != null && ref.arrivalMs != null) ? (c.arrivalMs - ref.arrivalMs) : null);
+      const validDeltas = deltas.filter(v => v != null);
+      const maxDelta = validDeltas.length ? Math.max(...validDeltas) : 0;
+
+      document.getElementById("taBody").innerHTML = state.channels.map((c, i) => {
+        const d = deltas[i];
+        const dspMs = d != null ? (maxDelta - d) : null;
+        return `<tr>
+          <td>${c.name}${c.id===state.refId?" (Ref)":""}</td>
+          <td><input type="number" data-dist="${c.id}" value="${c.distCm}" style="width:76px;padding:5px 7px;" /></td>
+          <td>${c.pol === -1 ? "180°" : "0°"}</td>
+          <td>${c.arrivalMs ?? "—"}</td>
+          <td>${d != null ? d.toFixed(2) : "—"}</td>
+          <td>${dspMs != null ? dspMs.toFixed(2) : "—"}</td>
+          <td><span class="badge ${c.quality}">${c.quality}</span></td>
+        </tr>`;
+      }).join("");
+      document.querySelectorAll("input[data-dist]").forEach(inp => {
+        inp.onchange = () => { getCh(inp.dataset.dist).distCm = Number(inp.value || 0); saveState(); renderAll(); };
       });
 
-      // スペクトラム描画
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, 'rgba(34, 211, 238, 0.9)');
-      grad.addColorStop(0.6, 'rgba(6, 182, 212, 0.45)');
-      grad.addColorStop(1, 'rgba(6, 182, 212, 0.05)');
+      // ATF転記プレビュー
+      const lines = state.channels.map((c, i) => {
+        const d = deltas[i];
+        const dspMs = d != null ? (maxDelta - d).toFixed(2) : "0.00";
+        return `${c.name.padEnd(6)} | Delay: ${dspMs} ms | Pol: ${c.pol === -1 ? "180" : "0"} | ${c.quality}`;
+      });
+      document.getElementById("atfPreview").textContent = lines.join("\n");
 
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      const bars = 120;
-      for (let i = 0; i <= bars; i++) {
-        const f = Math.pow(10, logMin + (logMax - logMin) * (i / bars));
-        const bin = Math.round(f / (sampleRate / 2) * bufferLength);
-        const val = dataArray[Math.min(bufferLength - 1, Math.max(0, bin))] / 255;
-        const x = (i / bars) * W;
-        const y = H - (val * H * 0.92);
-        ctx.lineTo(x, y);
+      // 位相差簡易計算
+      const f = Number(document.getElementById("xoFreq").value || 2500);
+      const dt = Number(document.getElementById("xoDelay").value || 0);
+      const pol = Number(document.getElementById("xoPol").value || 1);
+      const deg = ((dt * 1e-3 * f * 360) + (pol === -1 ? 180 : 0)) % 360;
+      const rad = deg * Math.PI / 180;
+      const sumDb = 20 * Math.log10(Math.max(1e-4, Math.abs(1 + Math.cos(rad)) / 2));
+      document.getElementById("phaseResult").textContent = `位相差: ${deg.toFixed(1)}° / 合成レベル変化: ${sumDb.toFixed(1)} dB`;
+
+      drawCorr();
+    }
+
+    function drawCorr() {
+      const cv = document.getElementById("corrCanvas");
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const c = state.lastCorr;
+      if (!c || !c.normEnv?.length) {
+        ctx.fillStyle = "#93a3b8";
+        ctx.font = "14px sans-serif";
+        ctx.fillText("相関グラフ（測定後に表示）", 20, 98);
+        return;
       }
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      ctx.strokeStyle = '#22d3ee';
+      ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 2;
+      ctx.beginPath();
+      c.normEnv.forEach((v, i) => {
+        const x = (i / (c.normEnv.length - 1)) * (cv.width - 24) + 12;
+        const y = cv.height - 16 - v * (cv.height - 36);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
       ctx.stroke();
     }
 
-    // トーンジェネレーター
-    let toneState = {
-      playing: false,
-      type: 'sine',
-      freq: 1000,
-      pan: 0,
-      vol: 0.2
+    // イベント
+    document.getElementById("micBtn").onclick = () => ensureAudio().catch(e => toast(e.message));
+    document.getElementById("measureBtn").onclick = () => measureCurrent(3);
+    document.getElementById("singleBtn").onclick = () => measureCurrent(1);
+    document.getElementById("nextBtn").onclick = () => { advanceChannel(); saveState(); renderAll(); };
+    document.getElementById("flipMemoBtn").onclick = () => {
+      const ch = getCh(state.selectedId);
+      ch.pol *= -1;
+      saveState();
+      renderAll();
+      toast(`${ch.name} 極性メモ: ${ch.pol === -1 ? "180°" : "0°"}`);
     };
-    let toneSource = null;
-    let toneGain = null;
-    let tonePanner = null;
+    document.getElementById("demoBtn").onclick = () => {
+      const ch = getCh(state.selectedId);
+      const ref = getCh(state.refId);
+      const { cmPerMs } = getSoundSpeed();
+      const base = (ch.distCm - ref.distCm) / cmPerMs;
+      const jitter = (Math.random() - 0.5) * 0.08;
+      ch.arrivalMs = Number(Math.max(0, base + jitter).toFixed(2));
+      ch.quality = "OK";
+      ch.reason = "DEMO OK";
+      state.lastCorr = {
+        normEnv: Array.from({ length: 80 }, (_, i) => Math.exp(-Math.pow((i - 40) / 7, 2)))
+      };
+      advanceChannel();
+      saveState();
+      renderAll();
+    };
+    document.getElementById("tempInput").onchange = e => { state.tempC = Number(e.target.value || 20); saveState(); renderAll(); };
+    document.getElementById("winInput").onchange = e => { state.windowMs = Number(e.target.value || 1.8); saveState(); };
+    document.getElementById("gainInput").onchange = e => { state.outputGain = Number(e.target.value || 0.25); saveState(); };
+    document.getElementById("refSelect").onchange = e => { state.refId = e.target.value; saveState(); renderAll(); };
+    document.getElementById("addChBtn").onclick = () => {
+      const n = state.channels.length + 1;
+      state.channels.push({ id: "ch_" + Date.now(), name: "CH" + n, distCm: 120, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" });
+      saveState();
+      renderAll();
+    };
+    ["xoFreq", "xoDelay", "xoPol"].forEach(id => document.getElementById(id).oninput = renderAll);
 
-    // 対数スライダー変換 (0..1000 -> 20..20000)
-    function sliderToFreq(v) {
-      return Math.round(20 * Math.pow(1000, v / 1000));
-    }
-    function freqToSlider(f) {
-      return Math.round(1000 * Math.log(f / 20) / Math.log(1000));
-    }
+    const copyAtf = () => navigator.clipboard?.writeText(document.getElementById("atfPreview").textContent)
+      .then(() => toast("ATF転記用をコピーしました"))
+      .catch(() => toast("コピーできませんでした"));
+    document.getElementById("copyAtfBtn").onclick = copyAtf;
+    document.getElementById("dockCopyBtn").onclick = copyAtf;
 
-    document.getElementById('tone-freq-slider').addEventListener('input', (e) => {
-      toneState.freq = sliderToFreq(parseInt(e.target.value));
-      document.getElementById('tone-freq-val').textContent = toneState.freq >= 1000 ? `${(toneState.freq/1000).toFixed(2)} kHz` : `${toneState.freq} Hz`;
-      if (toneState.playing && toneState.type === 'sine' && toneSource) {
-        toneSource.frequency.setTargetAtTime(toneState.freq, audioCtx.currentTime, 0.02);
-      }
-    });
-
-    function setToneFreq(f) {
-      toneState.freq = f;
-      document.getElementById('tone-freq-slider').value = freqToSlider(f);
-      document.getElementById('tone-freq-val').textContent = f >= 1000 ? `${(f/1000).toFixed(1)} kHz` : `${f} Hz`;
-      if (toneState.playing && toneState.type === 'sine' && toneSource) {
-        toneSource.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.02);
-      }
-    }
-
-    function setToneType(type) {
-      toneState.type = type;
-      document.querySelectorAll('.tone-type-btn').forEach(btn => {
-        if (btn.dataset.tone === type) {
-          btn.className = 'tone-type-btn py-2.5 rounded-xl bg-cyan-600/20 border border-cyan-500 text-cyan-300 text-xs font-bold';
-        } else {
-          btn.className = 'tone-type-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-slate-300 text-xs font-bold';
-        }
+    document.getElementById("exportJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "audio-tune-studio.json";
+      a.click();
+    };
+    document.getElementById("importJsonBtn").onclick = () => document.getElementById("jsonFile").click();
+    document.getElementById("jsonFile").onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      file.text().then(t => {
+        state = { ...structuredClone(DEFAULT_STATE), ...JSON.parse(t) };
+        saveState();
+        renderAll();
+        toast("JSONを読み込みました");
       });
-      document.getElementById('sine-freq-panel').style.opacity = type === 'sine' ? '1' : '0.4';
-      if (toneState.playing) {
-        stopTone();
-        startTone();
-      }
-    }
-
-    function setTonePan(pan) {
-      toneState.pan = pan;
-      document.querySelectorAll('.tone-pan-btn').forEach(btn => {
-        if (parseInt(btn.dataset.pan) === pan) {
-          btn.className = 'tone-pan-btn py-2.5 rounded-xl bg-cyan-600/20 border border-cyan-500 text-cyan-300 text-xs font-mono font-bold';
-        } else {
-          btn.className = 'tone-pan-btn py-2.5 rounded-xl bg-dsp-panel border border-dsp-border text-slate-300 text-xs font-mono font-bold';
-        }
-      });
-      if (tonePanner && audioCtx) {
-        tonePanner.pan.setTargetAtTime(pan, audioCtx.currentTime, 0.02);
-      }
-    }
-
-    document.getElementById('tone-vol-slider').addEventListener('input', (e) => {
-      const val = parseInt(e.target.value);
-      toneState.vol = val / 100;
-      document.getElementById('tone-vol-val').textContent = `${val}%`;
-      if (toneGain && audioCtx) {
-        toneGain.gain.setTargetAtTime(toneState.vol * 0.5, audioCtx.currentTime, 0.02);
-      }
-    });
-
-    function createNoiseBuffer(type) {
-      const ctx = getAudioCtx();
-      const bufferSize = ctx.sampleRate * 2;
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const output = buffer.getChannelData(0);
-      if (type === 'white') {
-        for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
-      } else {
-        // ピンクノイズ (Paul Kelletフィルタ近似)
-        let b0=0, b1=0, b2=0, b3=0, b4=0, b5=0, b6=0;
-        for (let i = 0; i < bufferSize; i++) {
-          const white = Math.random() * 2 - 1;
-          b0 = 0.99886 * b0 + white * 0.0555179;
-          b1 = 0.99332 * b1 + white * 0.0750759;
-          b2 = 0.96900 * b2 + white * 0.1538520;
-          b3 = 0.86650 * b3 + white * 0.3104856;
-          b4 = 0.55000 * b4 + white * 0.5329522;
-          b5 = -0.7616 * b5 - white * 0.0168980;
-          output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-          b6 = white * 0.115926;
-        }
-      }
-      return buffer;
-    }
-
-    function startTone() {
-      const ctx = getAudioCtx();
-      toneGain = ctx.createGain();
-      toneGain.gain.value = toneState.vol * 0.5;
-      tonePanner = ctx.createStereoPanner();
-      tonePanner.pan.value = toneState.pan;
-
-      if (toneState.type === 'sine') {
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.value = toneState.freq;
-        osc.connect(toneGain);
-        osc.start();
-        toneSource = osc;
-      } else {
-        const src = ctx.createBufferSource();
-        src.buffer = createNoiseBuffer(toneState.type);
-        src.loop = true;
-        src.connect(toneGain);
-        src.start();
-        toneSource = src;
-      }
-      toneGain.connect(tonePanner);
-      tonePanner.connect(ctx.destination);
-      toneState.playing = true;
-
-      document.getElementById('tone-status').textContent = 'PLAYING';
-      document.getElementById('tone-status').className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
-      document.getElementById('tone-play-btn').innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg> 停止`;
-    }
-
-    function stopTone() {
-      if (toneSource) {
-        try { toneSource.stop(); } catch (e) {}
-        toneSource.disconnect();
-        toneSource = null;
-      }
-      toneState.playing = false;
-      document.getElementById('tone-status').textContent = 'STOPPED';
-      document.getElementById('tone-status').className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-dsp-panel text-slate-400';
-      document.getElementById('tone-play-btn').innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> テストトーン再生`;
-    }
-
-    function toggleTone() {
-      if (toneState.playing) stopTone();
-      else startTone();
-    }
-
-    // ==========================================
-    // タブ4：プリセット管理 & メモ
-    // ==========================================
-    function renderPresets() {
-      const el = document.getElementById('preset-list');
-      if (!state.presets.length) {
-        el.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">保存されたプリセットはまだありません</p>`;
-        return;
-      }
-      el.innerHTML = state.presets.map(p => `
-        <div class="flex items-center justify-between gap-2 bg-dsp-panel border border-dsp-border rounded-xl p-3">
-          <div class="min-w-0">
-            <div class="text-sm font-bold text-white truncate">${escapeHtml(p.name)}</div>
-            <div class="text-[10px] font-mono text-slate-400">${p.date} / ${p.data.channels.length}CH / ${p.data.temp}℃</div>
-          </div>
-          <div class="flex gap-1.5 shrink-0">
-            <button onclick="loadPreset(${p.id})" class="px-3 py-1.5 rounded-lg bg-cyan-600/20 border border-cyan-500/50 text-cyan-300 text-xs font-bold active:scale-95">読込</button>
-            <button onclick="deletePreset(${p.id})" class="px-2.5 py-1.5 rounded-lg bg-dsp-card border border-dsp-border text-slate-400 hover:text-red-400 text-xs">削除</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function savePreset() {
-      const input = document.getElementById('preset-name-input');
-      const name = input.value.trim() || `プリセット ${state.presets.length + 1}`;
-      const now = new Date();
-      const dateStr = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      state.presets.unshift({
-        id: Date.now(),
-        name,
-        date: dateStr,
-        data: {
-          temp: state.temp,
-          channels: JSON.parse(JSON.stringify(state.channels)),
-          sim: JSON.parse(JSON.stringify(state.sim))
-        }
-      });
-      input.value = '';
+    };
+    document.getElementById("resetBtn").onclick = () => {
+      state = structuredClone(DEFAULT_STATE);
       saveState();
-      renderPresets();
-      showToast(`「${name}」を保存しました`);
-    }
+      renderAll();
+      toast("初期化しました");
+    };
 
-    function loadPreset(id) {
-      const p = state.presets.find(x => x.id === id);
-      if (!p) return;
-      state.temp = p.data.temp;
-      state.channels = JSON.parse(JSON.stringify(p.data.channels));
-      state.sim = JSON.parse(JSON.stringify(p.data.sim));
-      saveState();
-      updateTempUI();
-      renderTAChannels();
-      syncSimUI();
-      drawPhaseGraph();
-      showToast(`「${p.name}」を読み込みました`);
-    }
-
-    function deletePreset(id) {
-      state.presets = state.presets.filter(x => x.id !== id);
-      saveState();
-      renderPresets();
-      showToast('プリセットを削除しました');
-    }
-
-    document.getElementById('tuning-memo').addEventListener('input', (e) => {
-      state.memo = e.target.value;
-      saveState();
-    });
-
-    // ==========================================
-    // 初期化
-    // ==========================================
-    window.addEventListener('resize', () => {
-      if (document.getElementById('tab-phase').classList.contains('active')) {
-        drawPhaseGraph();
-      }
-      if (document.getElementById('tab-rta').classList.contains('active')) {
-        resizeRTACanvas();
-      }
-    });
-
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      updateTempUI();
-      renderTAChannels();
-      syncSimUI();
-      renderPresets();
-      document.getElementById('tuning-memo').value = state.memo || '';
-    });
+    renderAll();
   </script>
 </body>
 </html>
