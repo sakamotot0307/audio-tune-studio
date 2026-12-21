@@ -2,774 +2,1199 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Audio Tune Studio" />
-  <meta name="theme-color" content="#0b0f17" />
-  <title>Audio Tune Studio</title>
+  <meta name="apple-mobile-web-app-title" content="Sound Stage Checker" />
+  <meta name="theme-color" content="#070b12" />
+  <title>Sound Stage Checker | 楽器定位チェッカー</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --surface: #131a26;
-      --surface-2: #192232;
-      --border: #2a364c;
-      --text: #e6edf7;
-      --muted: #93a3b8;
+      --bg: #070b12;
+      --surface: #111827;
+      --surface-2: #182235;
+      --surface-3: #22304a;
+      --border: #2a3a57;
+      --text: #eef3fb;
+      --muted: #91a4bf;
       --accent: #38bdf8;
-      --accent-text: #06121d;
+      --accent-2: #0ea5e9;
       --ok: #22c55e;
       --warn: #f59e0b;
       --ng: #ef4444;
-      --radius: 14px;
+      --radius: 16px;
     }
-    * { box-sizing: border-box; }
-    body {
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
       margin: 0;
-      min-height: 100svh;
+      padding: 0;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
-      line-height: 1.5;
-      padding-bottom: 84px;
+      line-height: 1.45;
+      overflow-x: hidden;
     }
+
+    /* Sticky Top Header */
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(11, 15, 23, 0.92);
-      backdrop-filter: blur(10px);
+      z-index: 30;
+      background: rgba(7, 11, 18, 0.92);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
-    .title { font-size: 16px; font-weight: 700; margin: 0; }
-    .sub { font-size: 11px; color: var(--muted); }
-    nav {
+    .brand {
       display: flex;
-      gap: 6px;
-      padding: 10px 16px 0;
-      max-width: 920px;
-      margin: 0 auto;
-      overflow-x: auto;
+      flex-direction: column;
+      gap: 1px;
     }
-    .tab {
-      border: 1px solid var(--border);
-      background: var(--surface);
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+    .brand span {
+      font-size: 11px;
       color: var(--muted);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+    }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
       white-space: nowrap;
     }
-    .tab.active {
-      background: var(--accent);
-      color: var(--accent-text);
-      border-color: var(--accent);
+    .status-pill.playing {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.14);
     }
+    .status-pill.phase-flip {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    /* Main Container */
     main {
-      max-width: 920px;
+      width: 100%;
+      max-width: 680px;
       margin: 0 auto;
-      padding: 12px 16px 24px;
+      padding: 12px 12px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    .panel { display: none; }
-    .panel.active { display: block; }
+
+    /* Stage Canvas Card */
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #2b3f63;
+      background: #09101c;
+      touch-action: none;
+    }
+    canvas#stageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas#stageCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* Readout Bar */
+    .readout-bar {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .readout-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+    }
+    .readout-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .readout-coords {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    /* Control Cards */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input, select, textarea {
-      width: 100%;
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 10px;
-      font-size: 14px;
-    }
-    button {
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button.primary {
-      background: var(--accent);
-      color: var(--accent-text);
-      border-color: var(--accent);
-    }
-    button.hero {
-      width: 100%;
-      padding: 18px 16px;
-      font-size: 18px;
-      border-radius: 14px;
-    }
-    button.ghost { background: transparent; }
-    .queue { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-    .ch-chip {
-      padding: 8px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      font-size: 12px;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .ch-chip.active { outline: 2px solid var(--accent); }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .badge.OK { background: rgba(34,197,94,.18); color: #86efac; }
-    .badge.WARN { background: rgba(245,158,11,.18); color: #fcd34d; }
-    .badge.NG { background: rgba(239,68,68,.18); color: #fca5a5; }
-    .badge.NONE { background: rgba(148,163,184,.18); color: var(--muted); }
-    .kpi { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
-    th { color: var(--muted); font-size: 12px; }
-    canvas {
-      width: 100%;
-      height: 190px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      display: block;
-    }
-    .dock {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      background: rgba(11, 15, 23, 0.95);
-      backdrop-filter: blur(10px);
-      border-top: 1px solid var(--border);
-      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-    }
-    .dock > * { max-width: 440px; width: 100%; }
-    .toast {
-      position: fixed;
-      top: 66px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #1e293b;
-      border: 1px solid var(--accent);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 13px;
-      z-index: 50;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .2s ease;
-    }
-    .toast.show { opacity: 1; }
-    details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; }
-    pre {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
       padding: 12px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:active { transform: scale(0.975); }
+    button.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+    button.play-hero {
+      width: 100%;
+      min-height: 58px;
+      font-size: 18px;
+      font-weight: 900;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      color: #04121f;
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.28);
+    }
+    button.play-hero.is-playing {
+      background: linear-gradient(180deg, #f87171, #ef4444);
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(239, 68, 68, 0.28);
+    }
+    button.phase-btn.is-flipped {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--ng);
+      color: #fca5a5;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    /* Sliders */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .slider-row label {
       font-size: 12px;
-      overflow: auto;
-      margin: 8px 0 0;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 72px;
+      white-space: nowrap;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      height: 28px;
+      cursor: pointer;
+    }
+    .slider-val {
+      font-size: 12px;
+      font-weight: 800;
+      min-width: 44px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* Instrument Chips */
+    .inst-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 520px) {
+      .inst-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    .inst-chip {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .inst-chip.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+    }
+    .inst-chip.muted {
+      opacity: 0.48;
+    }
+    .inst-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .inst-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .inst-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      color: #07101b;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .inst-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .inst-actions button {
+      min-height: 30px;
+      padding: 2px 4px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+    .inst-actions button.solo-on {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: var(--warn);
+      color: #fde68a;
+    }
+    .inst-actions button.mute-on {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--ng);
+      color: #fca5a5;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 4px;
     }
   </style>
 </head>
 <body>
+
   <header>
-    <div>
-      <h1 class="title">Audio Tune Studio</h1>
-      <div class="sub" id="statusSub">準備完了</div>
+    <div class="brand">
+      <h1>Sound Stage Checker</h1>
+      <span>楽器定位チェッカー（車載サウンドステージ確認）</span>
     </div>
-    <button class="ghost" id="micBtn" type="button">マイク有効化</button>
+    <div class="status-pill" id="statusPill">停止中</div>
   </header>
 
-  <nav>
-    <button class="tab active" data-tab="wizard">測定</button>
-    <button class="tab" data-tab="ta">TA計算</button>
-    <button class="tab" data-tab="phase">位相差</button>
-    <button class="tab" data-tab="io">JSON/転記</button>
-  </nav>
-
-  <div class="toast" id="toast"></div>
-
   <main>
-    <!-- 測定ウィザード -->
-    <section class="panel active" id="tab-wizard">
-      <div class="card">
-        <div class="queue" id="chQueue"></div>
+    <!-- 2D Dashboard Soundstage Canvas -->
+    <section class="stage-card">
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="stageCanvas"></canvas>
       </div>
-
-      <div class="card">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-          <div>
-            <div class="sub">対象チャンネル</div>
-            <div class="kpi" id="curChName">L TW</div>
-          </div>
-          <span class="badge NONE" id="curBadge">未測定</span>
+      <div class="readout-bar">
+        <div class="readout-main">
+          <span class="readout-dot" id="readoutDot" style="background:#38bdf8;"></span>
+          <span id="readoutName">ボーカル</span>
         </div>
-        <div class="sub" id="curReason">PCで対象ch以外をミュートしてから測定してください。</div>
-        <div style="margin-top:14px;">
-          <button class="primary hero" id="measureBtn" type="button">3連測定して次へ</button>
-        </div>
-        <div class="row" style="margin-top:10px;">
-          <button id="singleBtn" type="button">1回だけ測定</button>
-          <button id="nextBtn" type="button">次のchへ</button>
-          <button id="flipMemoBtn" type="button">極性メモ反転</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <canvas id="corrCanvas" width="840" height="190"></canvas>
-        <details style="margin-top:12px;">
-          <summary>詳細設定（ゲイン・探索幅・デモ測定）</summary>
-          <div class="grid-2" style="margin-top:10px;">
-            <div>
-              <label>車内気温 (℃)</label>
-              <input type="number" id="tempInput" step="0.5" />
-            </div>
-            <div>
-              <label>探索ウィンドウ (±ms)</label>
-              <input type="number" id="winInput" step="0.2" min="0.5" max="15" />
-            </div>
-            <div>
-              <label>自動ゲイン現在値</label>
-              <input type="number" id="gainInput" step="0.01" min="0.02" max="0.8" />
-            </div>
-            <div>
-              <label>基準チャンネル (Ref)</label>
-              <select id="refSelect"></select>
-            </div>
-          </div>
-          <div class="row" style="margin-top:10px;">
-            <button id="demoBtn" type="button">デモ測定（マイク不要）</button>
-          </div>
-        </details>
+        <div class="readout-coords" id="readoutCoords">X: C (0%) ／ 奥行き: 40%（やや手前）</div>
       </div>
     </section>
 
-    <!-- TA計算 -->
-    <section class="panel" id="tab-ta">
-      <div class="card">
-        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
-          <div>
-            <div class="sub">音速（気温補正）</div>
-            <div id="soundSpeedText" style="font-weight:700;">—</div>
-          </div>
-          <button id="addChBtn" type="button">+ ch追加</button>
-        </div>
-        <div style="overflow:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>ch</th>
-                <th>距離(cm)</th>
-                <th>極性</th>
-                <th>到達(ms)</th>
-                <th>Δ(ms)</th>
-                <th>DSP入力(ms)</th>
-                <th>状態</th>
-              </tr>
-            </thead>
-            <tbody id="taBody"></tbody>
-          </table>
-        </div>
+    <!-- Play / Master Controls -->
+    <section class="card">
+      <button class="play-hero" id="playBtn">▶ 再生（Web Audio 合成音）</button>
+
+      <div class="slider-row">
+        <label for="masterVol">マスター音量</label>
+        <input type="range" id="masterVol" min="0" max="100" value="72" />
+        <span class="slider-val" id="masterVolVal">72%</span>
+      </div>
+
+      <div class="grid-3" style="margin-top:10px;">
+        <button id="playModeBtn" class="active">全体再生 (All)</button>
+        <button id="phaseBtn" class="phase-btn">逆相テスト 0°</button>
+        <button id="resetBtn">配置リセット</button>
       </div>
     </section>
 
-    <!-- 位相差簡易シミュレータ -->
-    <section class="panel" id="tab-phase">
-      <div class="card">
-        <div class="grid-2">
-          <div>
-            <label>クロスオーバー周波数 (Hz)</label>
-            <input type="number" id="xoFreq" value="2500" step="50" />
-          </div>
-          <div>
-            <label>遅延差 Δt (ms)</label>
-            <input type="number" id="xoDelay" value="0.20" step="0.05" />
-          </div>
-          <div>
-            <label>相手ch極性</label>
-            <select id="xoPol">
-              <option value="1">0° (同相)</option>
-              <option value="-1">180° (逆相)</option>
-            </select>
-          </div>
-        </div>
-        <div style="margin-top:14px;" id="phaseResult">—</div>
+    <!-- Motion / Orbit Controls -->
+    <section class="card">
+      <div class="section-title">
+        <span>動きモード（自動パン＆奥行き連動）</span>
+        <span id="motionStatusLabel" style="color:var(--accent);">固定</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button id="modeFixedBtn" class="active">固定 (Fixed)</button>
+        <button id="modeMoveBtn">動き回る (Auto Move)</button>
+      </div>
+      <div class="grid-3">
+        <button class="pattern-btn active" data-pattern="sweep">左右スイープ</button>
+        <button class="pattern-btn" data-pattern="orbit">円運動 (Orbit)</button>
+        <button class="pattern-btn" data-pattern="fig8">8の字 (Fig-8)</button>
+      </div>
+      <div class="slider-row">
+        <label for="speedSlider">移動スピード</label>
+        <input type="range" id="speedSlider" min="1" max="100" value="40" />
+        <span class="slider-val" id="speedVal">普通</span>
       </div>
     </section>
 
-    <!-- JSON / 転記 -->
-    <section class="panel" id="tab-io">
-      <div class="card">
-        <div class="row" style="margin-bottom:10px;">
-          <button class="primary" id="copyAtfBtn" type="button">ATF転記用をコピー</button>
-          <button id="exportJsonBtn" type="button">JSON書き出し</button>
-          <button id="importJsonBtn" type="button">JSON読み込み</button>
-          <button id="resetBtn" type="button">初期化</button>
-          <input type="file" id="jsonFile" accept="application/json" style="display:none;" />
-        </div>
-        <pre id="atfPreview"></pre>
+    <!-- Instrument Selector Chips -->
+    <section class="card">
+      <div class="section-title">
+        <span>楽器パーツ（タップで選択／ドラッグで移動）</span>
+        <span>Solo / Mute</span>
+      </div>
+      <div class="inst-grid" id="instGrid"></div>
+      <div class="hint">
+        ステージ上のアイコンをドラッグすると左右パン（StereoPanner）と奥行き（音量＋ローパス）が即座に変化します。
       </div>
     </section>
   </main>
 
-  <div class="dock">
-    <button class="primary" id="dockCopyBtn" type="button">ATF転記用をコピー</button>
-  </div>
-
   <script>
-    const STORAGE_KEY = "audio_tune_studio_v1";
-    const DEFAULT_STATE = {
-      tempC: 22,
-      windowMs: 1.8,
-      outputGain: 0.25,
-      refId: "l_tw",
-      selectedId: "l_tw",
-      channels: [
-        { id: "l_tw", name: "L TW", distCm: 95, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
-        { id: "r_tw", name: "R TW", distCm: 115, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
-        { id: "l_mid", name: "L MID", distCm: 100, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
-        { id: "r_mid", name: "R MID", distCm: 120, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
-        { id: "l_wf", name: "L WF", distCm: 105, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
-        { id: "r_wf", name: "R WF", distCm: 125, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" },
-        { id: "sw", name: "SUB", distCm: 185, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" }
-      ],
-      lastCorr: null
+    /**
+     * Sound Stage Checker (楽器定位チェッカー)
+     * 100% self-contained Web Audio API synthesizer + 2D interactive soundstage.
+     */
+    const DEFAULT_INSTRUMENTS = [
+      { id: "vocal",  name: "ボーカル",   icon: "🎤", color: "#38bdf8", x: 0.00,  y: 0.35, phaseOffset: 0.0 },
+      { id: "kick",   name: "キック",     icon: "🥁", color: "#f97316", x: 0.00,  y: 0.20, phaseOffset: 1.0 },
+      { id: "bass",   name: "ベース",     icon: "🎸", color: "#a855f7", x: 0.00,  y: 0.58, phaseOffset: 2.1 },
+      { id: "guitar", name: "ギター",     icon: "🎶", color: "#22c55e", x: -0.58, y: 0.42, phaseOffset: 3.1 },
+      { id: "piano",  name: "ピアノ",     icon: "🎹", color: "#eab308", x: 0.52,  y: 0.45, phaseOffset: 4.2 },
+      { id: "hihat",  name: "ハイハット", icon: "✨", color: "#ec4899", x: 0.82,  y: 0.32, phaseOffset: 5.2 },
+    ];
+
+    // App State
+    const state = {
+      isPlaying: false,
+      masterVolume: 0.72,
+      soloOnlyMode: false,      // Quick toggle: All vs Solo focused instrument
+      phaseFlipR: false,        // 180° phase flip on Right channel
+      motionMode: "fixed",      // "fixed" | "move"
+      motionPattern: "sweep",   // "sweep" | "orbit" | "fig8"
+      speed: 40,                // 1..100
+      selectedId: "vocal",
+      draggingId: null,
+      motionTime: 0,
+      lastFrameTs: 0,
+      instruments: DEFAULT_INSTRUMENTS.map(item => ({
+        ...item,
+        baseX: item.x,
+        baseY: item.y,
+        muted: false,
+        solo: false,
+        pulse: 0,               // Visual hit pulse (0..1)
+      })),
     };
 
-    let state = loadState();
+    // Web Audio API references
     let audioCtx = null;
-    let micStream = null;
+    let masterGain = null;
+    let splitterNode = null;
+    let mergerNode = null;
+    let rightPolarityGain = null;
+    let noiseBuffer = null;
+    let instNodes = {};         // { [id]: { input, filter, depthGain, panner } }
+    let seqTimer = null;
+    let seqStep = 0;
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
-      } catch {
-        return structuredClone(DEFAULT_STATE);
+    // DOM Elements
+    const stageWrap = document.getElementById("stageWrap");
+    const canvas = document.getElementById("stageCanvas");
+    const ctx = canvas.getContext("2d");
+    const statusPill = document.getElementById("statusPill");
+    const playBtn = document.getElementById("playBtn");
+    const masterVol = document.getElementById("masterVol");
+    const masterVolVal = document.getElementById("masterVolVal");
+    const playModeBtn = document.getElementById("playModeBtn");
+    const phaseBtn = document.getElementById("phaseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const modeFixedBtn = document.getElementById("modeFixedBtn");
+    const modeMoveBtn = document.getElementById("modeMoveBtn");
+    const motionStatusLabel = document.getElementById("motionStatusLabel");
+    const speedSlider = document.getElementById("speedSlider");
+    const speedVal = document.getElementById("speedVal");
+    const instGrid = document.getElementById("instGrid");
+    const readoutDot = document.getElementById("readoutDot");
+    const readoutName = document.getElementById("readoutName");
+    const readoutCoords = document.getElementById("readoutCoords");
+
+    // Canvas sizing (responsive DPR aware)
+    let viewW = 640;
+    let viewH = 400;
+    function resizeCanvas() {
+      const rect = stageWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = Math.max(240, rect.width);
+      viewH = Math.max(180, rect.height);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // Coordinate mapping: x in [-1, 1], y in [0 (front), 1 (back)]
+    const PAD_X = 34;
+    const PAD_TOP = 34;
+    const PAD_BOTTOM = 30;
+    function stageToPx(x, y) {
+      const innerW = viewW - PAD_X * 2;
+      const innerH = viewH - PAD_TOP - PAD_BOTTOM;
+      return {
+        px: PAD_X + ((x + 1) / 2) * innerW,
+        py: viewH - PAD_BOTTOM - y * innerH,
+      };
+    }
+    function pxToStage(px, py) {
+      const innerW = viewW - PAD_X * 2;
+      const innerH = viewH - PAD_TOP - PAD_BOTTOM;
+      const x = ((px - PAD_X) / innerW) * 2 - 1;
+      const y = (viewH - PAD_BOTTOM - py) / innerH;
+      return {
+        x: Math.max(-1, Math.min(1, x)),
+        y: Math.max(0, Math.min(1, y)),
+      };
+    }
+
+    function getInstrument(id) {
+      return state.instruments.find(i => i.id === id) || state.instruments[0];
+    }
+
+    function isInstrumentAudible(inst) {
+      if (state.soloOnlyMode) {
+        return inst.id === state.selectedId;
       }
-    }
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-    function toast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove("show"), 2200);
-    }
-    function getSoundSpeed() {
-      const mps = 331.5 + 0.6 * Number(state.tempC || 20);
-      return { mps, cmPerMs: mps / 10 };
-    }
-    function getCh(id) {
-      return state.channels.find(c => c.id === id) || state.channels[0];
+      const anySolo = state.instruments.some(i => i.solo);
+      if (anySolo) return inst.solo && !inst.muted;
+      return !inst.muted;
     }
 
-    // タブ切替
-    document.querySelectorAll(".tab").forEach(btn => {
+    // Initialize Web Audio graph with StereoPanner + depth filter + R-ch Phase Flip
+    function initAudio() {
+      if (audioCtx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtx();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = state.masterVolume;
+
+      // Split stereo to invert Right channel polarity for Phase Flip 180° test
+      splitterNode = audioCtx.createChannelSplitter(2);
+      mergerNode = audioCtx.createChannelMerger(2);
+      rightPolarityGain = audioCtx.createGain();
+      rightPolarityGain.gain.value = state.phaseFlipR ? -1 : 1;
+
+      masterGain.connect(splitterNode);
+      splitterNode.connect(mergerNode, 0, 0);          // L -> L (0°)
+      splitterNode.connect(rightPolarityGain, 1);      // R -> Gain(±1) -> R
+      rightPolarityGain.connect(mergerNode, 0, 1);
+      mergerNode.connect(audioCtx.destination);
+
+      // Pre-generate crisp white noise buffer for Hi-hat
+      const noiseLen = Math.floor(audioCtx.sampleRate * 0.5);
+      noiseBuffer = audioCtx.createBuffer(1, noiseLen, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noiseLen; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      // Per-instrument audio bus: input -> lowpass(depth) -> depthGain -> StereoPanner -> masterGain
+      state.instruments.forEach(inst => {
+        const input = audioCtx.createGain();
+        input.gain.value = 1.0;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 18000;
+        filter.Q.value = 0.7;
+
+        const depthGain = audioCtx.createGain();
+        depthGain.gain.value = 0.0001;
+
+        const panner = audioCtx.createStereoPanner();
+        panner.pan.value = inst.x;
+
+        input.connect(filter);
+        filter.connect(depthGain);
+        depthGain.connect(panner);
+        panner.connect(masterGain);
+
+        instNodes[inst.id] = { input, filter, depthGain, panner };
+      });
+    }
+
+    // Update spatial audio parameters smoothly every frame
+    function updateAudioSpatial() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      state.instruments.forEach(inst => {
+        const node = instNodes[inst.id];
+        if (!node) return;
+        const audible = isInstrumentAudible(inst);
+        // Depth: y=0 (front, bright & louder), y=1 (back, slightly darker & quieter)
+        const targetGain = audible ? (1.0 - inst.y * 0.42) : 0.0;
+        const targetCutoff = 18000 * Math.pow(0.16, inst.y); // 18kHz front -> ~2.9kHz back
+
+        node.panner.pan.setTargetAtTime(inst.x, now, 0.025);
+        node.depthGain.gain.setTargetAtTime(targetGain, now, 0.025);
+        node.filter.frequency.setTargetAtTime(targetCutoff, now, 0.03);
+      });
+    }
+
+    // Synthesized Instrument Voices (zero external files)
+    function triggerVocal(time, step) {
+      const bus = instNodes.vocal?.input;
+      if (!bus) return;
+      // Warm formant-like mid-band tone melody
+      const freqs = [293.66, 329.63, 392.00, 329.63]; // D4 E4 G4 E4
+      const freq = freqs[Math.floor(step / 4) % freqs.length];
+
+      const osc = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const formant = audioCtx.createBiquadFilter();
+      const env = audioCtx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, time);
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(freq * 2.0, time);
+
+      formant.type = "bandpass";
+      formant.frequency.setValueAtTime(980, time);
+      formant.Q.setValueAtTime(2.4, time);
+
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.exponentialRampToValueAtTime(0.28, time + 0.06);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 0.42);
+
+      osc.connect(formant);
+      osc2.connect(formant);
+      formant.connect(env);
+      env.connect(bus);
+
+      osc.start(time);
+      osc2.start(time);
+      osc.stop(time + 0.46);
+      osc2.stop(time + 0.46);
+      getInstrument("vocal").pulse = 1;
+    }
+
+    function triggerKick(time) {
+      const bus = instNodes.kick?.input;
+      if (!bus) return;
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(145, time);
+      osc.frequency.exponentialRampToValueAtTime(42, time + 0.14);
+
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.65, time + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 0.28);
+
+      osc.connect(env);
+      env.connect(bus);
+      osc.start(time);
+      osc.stop(time + 0.30);
+      getInstrument("kick").pulse = 1;
+    }
+
+    function triggerBass(time, step) {
+      const bus = instNodes.bass?.input;
+      if (!bus) return;
+      const notes = [73.42, 73.42, 82.41, 98.00]; // D2 D2 E2 G2
+      const freq = notes[Math.floor(step / 2) % notes.length];
+
+      const osc = audioCtx.createOscillator();
+      const lp = audioCtx.createBiquadFilter();
+      const env = audioCtx.createGain();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, time);
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(460, time);
+      lp.frequency.exponentialRampToValueAtTime(170, time + 0.2);
+
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.28, time + 0.015);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 0.26);
+
+      osc.connect(lp);
+      lp.connect(env);
+      env.connect(bus);
+      osc.start(time);
+      osc.stop(time + 0.28);
+      getInstrument("bass").pulse = 1;
+    }
+
+    function triggerGuitar(time, step) {
+      const bus = instNodes.guitar?.input;
+      if (!bus) return;
+      const notes = [293.66, 369.99, 440.00, 369.99];
+      const freq = notes[step % notes.length];
+
+      const osc = audioCtx.createOscillator();
+      const bp = audioCtx.createBiquadFilter();
+      const env = audioCtx.createGain();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, time);
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1600, time);
+      bp.Q.setValueAtTime(1.2, time);
+
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.18, time + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
+
+      osc.connect(bp);
+      bp.connect(env);
+      env.connect(bus);
+      osc.start(time);
+      osc.stop(time + 0.24);
+      getInstrument("guitar").pulse = 1;
+    }
+
+    function triggerPiano(time, step) {
+      const bus = instNodes.piano?.input;
+      if (!bus) return;
+      const chordSets = [
+        [587.33, 739.99, 880.00], // D5 F#5 A5
+        [523.25, 659.25, 783.99], // C5 E5 G5
+      ];
+      const chord = chordSets[Math.floor(step / 8) % chordSets.length];
+      chord.forEach(freq => {
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, time);
+
+        env.gain.setValueAtTime(0.0001, time);
+        env.gain.linearRampToValueAtTime(0.08, time + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + 0.38);
+
+        osc.connect(env);
+        env.connect(bus);
+        osc.start(time);
+        osc.stop(time + 0.40);
+      });
+      getInstrument("piano").pulse = 1;
+    }
+
+    function triggerHihat(time) {
+      const bus = instNodes.hihat?.input;
+      if (!bus || !noiseBuffer) return;
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(7500, time);
+
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.16, time + 0.004);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 0.065);
+
+      src.connect(hp);
+      hp.connect(env);
+      env.connect(bus);
+      src.start(time);
+      src.stop(time + 0.075);
+      getInstrument("hihat").pulse = 1;
+    }
+
+    function runSequencerStep() {
+      if (!audioCtx || !state.isPlaying) return;
+      const now = audioCtx.currentTime + 0.02;
+      const s = seqStep % 16;
+
+      if (s % 4 === 0) triggerKick(now);
+      if (s % 2 === 1) triggerHihat(now);
+      if (s % 2 === 0) triggerBass(now, s);
+      if (s % 4 === 0 || s % 4 === 2) triggerVocal(now, s);
+      if (s % 4 === 1 || s % 4 === 3) triggerGuitar(now, s);
+      if (s % 4 === 2) triggerPiano(now, s);
+
+      seqStep++;
+    }
+
+    async function togglePlayback() {
+      initAudio();
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+      state.isPlaying = !state.isPlaying;
+      if (state.isPlaying) {
+        seqStep = 0;
+        updateAudioSpatial();
+        runSequencerStep();
+        seqTimer = setInterval(runSequencerStep, 230); // ~130 BPM 8th notes
+      } else {
+        clearInterval(seqTimer);
+        seqTimer = null;
+      }
+      updateUIState();
+    }
+
+    // Readout & UI updates
+    function updateReadout() {
+      const inst = getInstrument(state.selectedId);
+      readoutDot.style.background = inst.color;
+      readoutName.textContent = `${inst.icon} ${inst.name}`;
+
+      const panPct = Math.round(Math.abs(inst.x) * 100);
+      const xLabel = panPct < 4 ? "C (0%)" : (inst.x < 0 ? `L ${panPct}%` : `R ${panPct}%`);
+      const depthPct = Math.round(inst.y * 100);
+      const depthText = depthPct < 33 ? "手前" : depthPct < 67 ? "中央" : "奥";
+      readoutCoords.textContent = `X: ${xLabel} ／ 奥行き: ${depthPct}%（${depthText}）`;
+    }
+
+    function updateUIState() {
+      playBtn.classList.toggle("is-playing", state.isPlaying);
+      playBtn.textContent = state.isPlaying ? "■ 停止" : "▶ 再生（Web Audio 合成音）";
+
+      if (state.phaseFlipR) {
+        statusPill.className = "status-pill phase-flip";
+        statusPill.textContent = "逆相テスト中 (R 180°)";
+      } else if (state.isPlaying) {
+        statusPill.className = "status-pill playing";
+        statusPill.textContent = "再生中 • 連動ON";
+      } else {
+        statusPill.className = "status-pill";
+        statusPill.textContent = "停止中";
+      }
+
+      playModeBtn.textContent = state.soloOnlyMode ? "単体ソロ (Solo)" : "全体再生 (All)";
+      playModeBtn.classList.toggle("active", !state.soloOnlyMode);
+
+      phaseBtn.textContent = state.phaseFlipR ? "逆相テスト 180° (ON)" : "逆相テスト 0°";
+      phaseBtn.classList.toggle("is-flipped", state.phaseFlipR);
+
+      modeFixedBtn.classList.toggle("active", state.motionMode === "fixed");
+      modeMoveBtn.classList.toggle("active", state.motionMode === "move");
+      motionStatusLabel.textContent = state.motionMode === "move" ? "動き回る (Auto Move)" : "固定 (Fixed)";
+
+      document.querySelectorAll(".pattern-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.pattern === state.motionPattern);
+      });
+
+      const sp = state.speed;
+      speedVal.textContent = sp < 34 ? "ゆっくり" : sp < 68 ? "普通" : "速い";
+
+      renderInstrumentChips();
+      updateReadout();
+    }
+
+    function renderInstrumentChips() {
+      instGrid.innerHTML = state.instruments.map(inst => {
+        const isSelected = inst.id === state.selectedId;
+        const audible = isInstrumentAudible(inst);
+        return `
+          <div class="inst-chip ${isSelected ? "selected" : ""} ${!audible ? "muted" : ""}" data-id="${inst.id}">
+            <div class="inst-top" data-select="${inst.id}">
+              <div class="inst-label">
+                <span class="inst-badge" style="background:${inst.color};">${inst.icon}</span>
+                <span>${inst.name}</span>
+              </div>
+            </div>
+            <div class="inst-actions">
+              <button class="${inst.solo ? "solo-on" : ""}" data-solo="${inst.id}">S</button>
+              <button class="${inst.muted ? "mute-on" : ""}" data-mute="${inst.id}">M</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Draw 2D Car Windshield / Dashboard Soundstage
+    function drawStage() {
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      // Background subtle radial gradient (dashboard glow)
+      const bgGrad = ctx.createRadialGradient(viewW / 2, viewH * 0.9, 10, viewW / 2, viewH * 0.45, viewW * 0.65);
+      bgGrad.addColorStop(0, "rgba(56, 189, 248, 0.10)");
+      bgGrad.addColorStop(1, "rgba(7, 11, 18, 0.0)");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Windshield trapezoid outline
+      ctx.save();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(viewW * 0.10, PAD_TOP);
+      ctx.lineTo(viewW * 0.90, PAD_TOP);
+      ctx.lineTo(viewW * 0.98, viewH - PAD_BOTTOM);
+      ctx.lineTo(viewW * 0.02, viewH - PAD_BOTTOM);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Depth grid lines (手前 -> 奥)
+      ctx.setLineDash([4, 5]);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+      [0.25, 0.5, 0.75].forEach(d => {
+        const { py } = stageToPx(0, d);
+        ctx.beginPath();
+        ctx.moveTo(PAD_X - 10, py);
+        ctx.lineTo(viewW - PAD_X + 10, py);
+        ctx.stroke();
+      });
+
+      // Vertical L / C / R guide lines
+      [-0.5, 0, 0.5].forEach(x => {
+        const { px } = stageToPx(x, 0);
+        ctx.strokeStyle = x === 0 ? "rgba(56, 189, 248, 0.35)" : "rgba(148, 163, 184, 0.16)";
+        ctx.beginPath();
+        ctx.moveTo(px, PAD_TOP);
+        ctx.lineTo(px, viewH - PAD_BOTTOM);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Axis labels
+      ctx.fillStyle = "rgba(148, 163, 184, 0.78)";
+      ctx.font = "700 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("L", stageToPx(-1, 0).px, viewH - 10);
+      ctx.fillText("CENTER", stageToPx(0, 0).px, viewH - 10);
+      ctx.fillText("R", stageToPx(1, 0).px, viewH - 10);
+      ctx.fillText("奥（ウインドシールド側）", viewW / 2, 20);
+
+      // Draw motion trail curve if Auto Move is active
+      if (state.motionMode === "move") {
+        ctx.save();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const t = (i / 80) * Math.PI * 2;
+          let tx = 0, ty = 0.45;
+          if (state.motionPattern === "sweep") {
+            tx = Math.sin(t) * 0.85;
+            ty = 0.42;
+          } else if (state.motionPattern === "orbit") {
+            tx = Math.cos(t) * 0.72;
+            ty = 0.48 + Math.sin(t) * 0.32;
+          } else if (state.motionPattern === "fig8") {
+            tx = Math.sin(t) * 0.82;
+            ty = 0.48 + Math.sin(t * 2) * 0.28;
+          }
+          const { px, py } = stageToPx(tx, ty);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw Instrument Icons
+      state.instruments.forEach(inst => {
+        const { px, py } = stageToPx(inst.x, inst.y);
+        const isSelected = inst.id === state.selectedId;
+        const audible = isInstrumentAudible(inst);
+        const scale = 1 - inst.y * 0.22; // Perspective size by depth
+        const baseRadius = 21 * scale;
+
+        // Sound pulse ring when hitting
+        if (inst.pulse > 0.02 && audible && state.isPlaying) {
+          ctx.save();
+          ctx.strokeStyle = inst.color;
+          ctx.globalAlpha = inst.pulse * 0.65;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(px, py, baseRadius + (1 - inst.pulse) * 20, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Main circle
+        ctx.save();
+        ctx.globalAlpha = audible ? 1 : 0.32;
+        if (isSelected) {
+          ctx.shadowColor = inst.color;
+          ctx.shadowBlur = 16;
+        }
+        ctx.fillStyle = inst.color;
+        ctx.beginPath();
+        ctx.arc(px, py, baseRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Selection ring
+        if (isSelected) {
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Emoji icon
+        ctx.save();
+        ctx.globalAlpha = audible ? 1 : 0.45;
+        ctx.font = `${Math.round(18 * scale)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(inst.icon, px, py + 1);
+
+        // Name tag
+        ctx.fillStyle = "#e6eef8";
+        ctx.font = "700 11px sans-serif";
+        ctx.fillText(inst.name, px, py + baseRadius + 12);
+        ctx.restore();
+      });
+    }
+
+    // Animation Loop (smooth motion + spatial audio update)
+    function animate(ts) {
+      if (!state.lastFrameTs) state.lastFrameTs = ts;
+      const dt = Math.min(0.05, (ts - state.lastFrameTs) / 1000);
+      state.lastFrameTs = ts;
+
+      // Decay hit pulse
+      state.instruments.forEach(inst => {
+        inst.pulse = Math.max(0, inst.pulse - dt * 3.2);
+      });
+
+      // Auto Move logic
+      if (state.motionMode === "move") {
+        const angularSpeed = 0.25 + (state.speed / 100) * 2.1; // rad/s
+        state.motionTime += dt * angularSpeed;
+
+        state.instruments.forEach(inst => {
+          if (inst.id === state.draggingId) return; // Don't override dragged icon
+          const t = state.motionTime + inst.phaseOffset;
+
+          if (state.motionPattern === "sweep") {
+            inst.x = Math.sin(t) * 0.88;
+            inst.y = inst.baseY;
+          } else if (state.motionPattern === "orbit") {
+            inst.x = Math.cos(t) * 0.76;
+            inst.y = Math.max(0.08, Math.min(0.92, 0.48 + Math.sin(t) * 0.34));
+          } else if (state.motionPattern === "fig8") {
+            inst.x = Math.sin(t) * 0.84;
+            inst.y = Math.max(0.08, Math.min(0.92, 0.48 + Math.sin(t * 2) * 0.30));
+          }
+        });
+      }
+
+      if (state.isPlaying) {
+        updateAudioSpatial();
+      }
+      updateReadout();
+      drawStage();
+      requestAnimationFrame(animate);
+    }
+
+    // Pointer / Touch dragging on Canvas
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        px: e.clientX - rect.left,
+        py: e.clientY - rect.top,
+      };
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      const { px, py } = getPointerPos(e);
+      let nearest = null;
+      let minDist = 36;
+      state.instruments.forEach(inst => {
+        const p = stageToPx(inst.x, inst.y);
+        const d = Math.hypot(px - p.px, py - p.py);
+        if (d < minDist) {
+          minDist = d;
+          nearest = inst;
+        }
+      });
+
+      if (nearest) {
+        state.selectedId = nearest.id;
+        state.draggingId = nearest.id;
+        canvas.setPointerCapture(e.pointerId);
+        updateUIState();
+      }
+    });
+
+    canvas.addEventListener("pointermove", e => {
+      if (!state.draggingId) return;
+      const inst = getInstrument(state.draggingId);
+      const { px, py } = getPointerPos(e);
+      const pos = pxToStage(px, py);
+      inst.x = pos.x;
+      inst.y = pos.y;
+      inst.baseX = pos.x;
+      inst.baseY = pos.y;
+      updateAudioSpatial();
+      updateReadout();
+    });
+
+    const endDrag = e => {
+      if (!state.draggingId) return;
+      try { canvas.releasePointerCapture(e.pointerId); } catch {}
+      state.draggingId = null;
+    };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    // UI Control Bindings
+    playBtn.addEventListener("click", togglePlayback);
+
+    masterVol.addEventListener("input", e => {
+      const val = Number(e.target.value);
+      state.masterVolume = val / 100;
+      masterVolVal.textContent = `${val}%`;
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(state.masterVolume, audioCtx.currentTime, 0.02);
+      }
+    });
+
+    playModeBtn.addEventListener("click", () => {
+      state.soloOnlyMode = !state.soloOnlyMode;
+      updateAudioSpatial();
+      updateUIState();
+    });
+
+    phaseBtn.addEventListener("click", () => {
+      state.phaseFlipR = !state.phaseFlipR;
+      if (rightPolarityGain && audioCtx) {
+        rightPolarityGain.gain.setTargetAtTime(state.phaseFlipR ? -1 : 1, audioCtx.currentTime, 0.015);
+      }
+      updateUIState();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      state.instruments.forEach((inst, idx) => {
+        const def = DEFAULT_INSTRUMENTS[idx];
+        inst.x = def.x;
+        inst.y = def.y;
+        inst.baseX = def.x;
+        inst.baseY = def.y;
+        inst.muted = false;
+        inst.solo = false;
+      });
+      state.motionTime = 0;
+      state.soloOnlyMode = false;
+      state.phaseFlipR = false;
+      if (rightPolarityGain && audioCtx) {
+        rightPolarityGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.015);
+      }
+      updateAudioSpatial();
+      updateUIState();
+    });
+
+    modeFixedBtn.addEventListener("click", () => {
+      state.motionMode = "fixed";
+      updateUIState();
+    });
+    modeMoveBtn.addEventListener("click", () => {
+      state.motionMode = "move";
+      updateUIState();
+    });
+
+    document.querySelectorAll(".pattern-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-        renderAll();
+        state.motionPattern = btn.dataset.pattern;
+        state.motionMode = "move";
+        updateUIState();
       });
     });
 
-    // マイク有効化
-    async function ensureAudio() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new Ctx();
-      }
-      if (audioCtx.state === "suspended") await audioCtx.resume();
-      if (!micStream && navigator.mediaDevices?.getUserMedia) {
-        micStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: false,
-            noiseSuppression: false,
-            autoGainControl: false
-          }
-        });
-        document.getElementById("micBtn").textContent = "マイク有効";
-      }
-    }
+    speedSlider.addEventListener("input", e => {
+      state.speed = Number(e.target.value);
+      updateUIState();
+    });
 
-    function generateLogSweep(sr, sec = 0.16, f0 = 400, f1 = 12000) {
-      const n = Math.floor(sr * sec);
-      const out = new Float32Array(n);
-      const k = Math.log(f1 / f0);
-      for (let i = 0; i < n; i++) {
-        const t = i / sr;
-        const env = Math.sin(Math.min(1, i / (sr * 0.008)) * Math.PI * 0.5)
-                  * Math.sin(Math.min(1, (n - i) / (sr * 0.008)) * Math.PI * 0.5);
-        out[i] = Math.sin(2 * Math.PI * f0 * sec * (Math.exp(k * t / sec) - 1) / k) * env;
-      }
-      return out;
-    }
+    instGrid.addEventListener("click", e => {
+      const selId = e.target.closest("[data-select]")?.dataset.select;
+      const soloId = e.target.closest("[data-solo]")?.dataset.solo;
+      const muteId = e.target.closest("[data-mute]")?.dataset.mute;
 
-    function captureSweep(sweep, gainVal, tailSec = 0.12) {
-      const sr = audioCtx.sampleRate;
-      const outBuf = audioCtx.createBuffer(1, sweep.length, sr);
-      outBuf.copyToChannel(sweep, 0);
-      const src = audioCtx.createBufferSource();
-      src.buffer = outBuf;
-      const gainNode = audioCtx.createGain();
-      gainNode.gain.value = gainVal;
-      src.connect(gainNode).connect(audioCtx.destination);
-
-      const micSrc = audioCtx.createMediaStreamSource(micStream);
-      const proc = audioCtx.createScriptProcessor(4096, 1, 1);
-      const recLen = Math.floor(sr * (sweep.length / sr + tailSec));
-      const buf = [];
-      let peak = 0;
-      let clips = 0;
-
-      return new Promise(resolve => {
-        proc.onaudioprocess = e => {
-          const d = e.inputBuffer.getChannelData(0);
-          for (let i = 0; i < d.length; i++) {
-            const v = d[i];
-            const a = Math.abs(v);
-            if (a > peak) peak = a;
-            if (a >= 0.995) clips++;
-            buf.push(v);
-          }
-          if (buf.length >= recLen) {
-            proc.disconnect();
-            micSrc.disconnect();
-            resolve({ captured: Float32Array.from(buf), peak, clips });
-          }
-        };
-        micSrc.connect(proc);
-        proc.connect(audioCtx.destination);
-        src.start();
-      });
-    }
-
-    async function autoGain(sr) {
-      let g = Math.min(0.7, Math.max(0.03, Number(state.outputGain || 0.25)));
-      const probe = generateLogSweep(sr, 0.04, 500, 8000);
-      for (let i = 0; i < 3; i++) {
-        const { peak, clips } = await captureSweep(probe, g, 0.05);
-        if (clips > 0 || peak > 0.5) g = Math.max(0.03, g * 0.65);
-        else if (peak < 0.12) g = Math.min(0.7, g * 1.45);
-        else break;
-      }
-      state.outputGain = Number(g.toFixed(3));
-      return state.outputGain;
-    }
-
-    function correlateLocal(sweep, captured, sr, ch) {
-      const { cmPerMs } = getSoundSpeed();
-      const ref = getCh(state.refId);
-      const expectedMs = Math.max(0, (ch.distCm - ref.distCm) / cmPerMs);
-      const winMs = Number(state.windowMs || 1.8);
-      const padMs = 4.0;
-      const minLag = Math.max(0, Math.floor(((expectedMs - (winMs + padMs)) / 1000) * sr));
-      const maxLag = Math.min(captured.length - sweep.length - 1, Math.ceil(((expectedMs + (winMs + padMs)) / 1000) * sr));
-
-      const lagsMs = [];
-      const env = [];
-      const signed = [];
-      let maxAbs = 1e-9;
-      let noiseSum = 0, noiseCnt = 0;
-
-      for (let lag = minLag; lag <= maxLag; lag++) {
-        let sum = 0;
-        for (let i = 0; i < sweep.length; i++) sum += sweep[i] * captured[lag + i];
-        const val = sum / sweep.length;
-        const ms = (lag / sr) * 1000;
-        const a = Math.abs(val);
-        lagsMs.push(ms);
-        signed.push(val);
-        env.push(a);
-        if (a > maxAbs) maxAbs = a;
-        if (Math.abs(ms - expectedMs) > winMs * 1.5) { noiseSum += a; noiseCnt++; }
-      }
-
-      const normEnv = env.map(v => v / maxAbs);
-      let bestIdx = 0;
-      for (let i = 1; i < normEnv.length; i++) {
-        if (normEnv[i] > normEnv[bestIdx]) bestIdx = i;
-      }
-
-      // 放物線補間
-      let arrivalMs = lagsMs[bestIdx] ?? expectedMs;
-      if (bestIdx > 0 && bestIdx < normEnv.length - 1) {
-        const y0 = normEnv[bestIdx - 1], y1 = normEnv[bestIdx], y2 = normEnv[bestIdx + 1];
-        const denom = y0 - 2 * y1 + y2;
-        if (Math.abs(denom) > 1e-9) {
-          const delta = Math.max(-0.5, Math.min(0.5, 0.5 * (y0 - y2) / denom));
-          arrivalMs += delta * (1000 / sr);
-        }
-      }
-
-      const noiseFloor = Math.max(1e-6, noiseSum / Math.max(1, noiseCnt));
-      const snrDb = 20 * Math.log10((env[bestIdx] || 1e-6) / noiseFloor);
-      return { arrivalMs, sign: (signed[bestIdx] || 0) >= 0 ? 1 : -1, snrDb, lagsMs, normEnv, expectedMs, winMs };
-    }
-
-    function selectRobust(runs) {
-      const valid = runs.filter(r => !r.clipped && Number.isFinite(r.arrivalMs) && r.snrDb >= 8);
-      if (valid.length < 2) return { ok: false, quality: "NG", reason: "クリップ/低SNR" };
-      if (valid.length === 2) {
-        const diff = Math.abs(valid[0].arrivalMs - valid[1].arrivalMs);
-        if (diff > 0.35) return { ok: false, quality: "NG", reason: "ばらつき大" };
-        return { ok: true, arrivalMs: (valid[0].arrivalMs + valid[1].arrivalMs) / 2, quality: diff > 0.18 ? "WARN" : "OK", reason: "2回採用" };
-      }
-      const pairs = [[0,1],[1,2],[0,2]];
-      let best = pairs[0], bestDiff = Infinity;
-      for (const [i,j] of pairs) {
-        const d = Math.abs(valid[i].arrivalMs - valid[j].arrivalMs);
-        if (d < bestDiff) { bestDiff = d; best = [i,j]; }
-      }
-      if (bestDiff > 0.35) return { ok: false, quality: "NG", reason: "ばらつき大" };
-      const [i,j] = best;
-      const k = [0,1,2].find(x => x !== i && x !== j);
-      const mean2 = (valid[i].arrivalMs + valid[j].arrivalMs) / 2;
-      if (Math.abs(valid[k].arrivalMs - mean2) >= 0.5) {
-        return { ok: true, arrivalMs: mean2, quality: "WARN", reason: "1回除外・2回採用" };
-      }
-      const sorted = [...valid].sort((a,b) => a.arrivalMs - b.arrivalMs);
-      const spread = sorted[2].arrivalMs - sorted[0].arrivalMs;
-      return { ok: true, arrivalMs: sorted[1].arrivalMs, quality: spread > 0.2 ? "WARN" : "OK", reason: `OK (±${spread.toFixed(2)}ms)` };
-    }
-
-    async function measureCurrent(count) {
-      const ch = getCh(state.selectedId);
-      try {
-        await ensureAudio();
-        const sr = audioCtx.sampleRate;
-        const gain = await autoGain(sr);
-        const sweep = generateLogSweep(sr, 0.16, 400, 12000);
-        const runs = [];
-        let lastRes = null;
-        for (let i = 0; i < count; i++) {
-          const { captured, clips } = await captureSweep(sweep, gain, 0.12);
-          const res = correlateLocal(sweep, captured, sr, ch);
-          runs.push({ ...res, clipped: clips > 0 });
-          lastRes = res;
-        }
-        if (lastRes) state.lastCorr = lastRes;
-
-        if (count === 1) {
-          const r = runs[0];
-          ch.arrivalMs = Number(r.arrivalMs.toFixed(2));
-          ch.quality = r.clipped || r.snrDb < 8 ? "NG" : "OK";
-          ch.reason = r.clipped ? "音割れ" : `SNR ${r.snrDb.toFixed(1)}dB`;
-        } else {
-          const pick = selectRobust(runs);
-          if (pick.ok) {
-            ch.arrivalMs = Number(pick.arrivalMs.toFixed(2));
-            ch.quality = pick.quality;
-            ch.reason = pick.reason;
-            if (pick.quality === "OK") advanceChannel();
-          } else {
-            ch.quality = "NG";
-            ch.reason = pick.reason;
-          }
-        }
-        saveState();
-        renderAll();
-        toast(`${ch.name}: ${ch.reason}`);
-      } catch (e) {
-        toast("測定エラー: " + e.message);
-      }
-    }
-
-    function advanceChannel() {
-      const idx = state.channels.findIndex(c => c.id === state.selectedId);
-      if (idx >= 0 && idx < state.channels.length - 1) {
-        state.selectedId = state.channels[idx + 1].id;
-      }
-    }
-
-    function renderAll() {
-      const { mps, cmPerMs } = getSoundSpeed();
-      document.getElementById("soundSpeedText").textContent = `${mps.toFixed(1)} m/s (${cmPerMs.toFixed(3)} cm/ms)`;
-      document.getElementById("tempInput").value = state.tempC;
-      document.getElementById("winInput").value = state.windowMs;
-      document.getElementById("gainInput").value = state.outputGain;
-
-      const refSel = document.getElementById("refSelect");
-      refSel.innerHTML = state.channels.map(c => `<option value="${c.id}" ${c.id===state.refId?"selected":""}>${c.name}</option>`).join("");
-
-      const q = document.getElementById("chQueue");
-      q.innerHTML = state.channels.map(c =>
-        `<div class="ch-chip ${c.id===state.selectedId?"active":""}" data-id="${c.id}">${c.name} <span class="badge ${c.quality}">${c.quality}</span></div>`
-      ).join("");
-      q.querySelectorAll(".ch-chip").forEach(el => el.onclick = () => { state.selectedId = el.dataset.id; saveState(); renderAll(); });
-
-      const cur = getCh(state.selectedId);
-      document.getElementById("curChName").textContent = cur.name;
-      const badge = document.getElementById("curBadge");
-      badge.className = "badge " + cur.quality;
-      badge.textContent = cur.quality === "NONE" ? "未測定" : cur.quality;
-      document.getElementById("curReason").textContent = `${cur.reason} / 到達: ${cur.arrivalMs ?? "—"} ms`;
-
-      // TA表
-      const ref = getCh(state.refId);
-      const deltas = state.channels.map(c => (c.arrivalMs != null && ref.arrivalMs != null) ? (c.arrivalMs - ref.arrivalMs) : null);
-      const validDeltas = deltas.filter(v => v != null);
-      const maxDelta = validDeltas.length ? Math.max(...validDeltas) : 0;
-
-      document.getElementById("taBody").innerHTML = state.channels.map((c, i) => {
-        const d = deltas[i];
-        const dspMs = d != null ? (maxDelta - d) : null;
-        return `<tr>
-          <td>${c.name}${c.id===state.refId?" (Ref)":""}</td>
-          <td><input type="number" data-dist="${c.id}" value="${c.distCm}" style="width:76px;padding:5px 7px;" /></td>
-          <td>${c.pol === -1 ? "180°" : "0°"}</td>
-          <td>${c.arrivalMs ?? "—"}</td>
-          <td>${d != null ? d.toFixed(2) : "—"}</td>
-          <td>${dspMs != null ? dspMs.toFixed(2) : "—"}</td>
-          <td><span class="badge ${c.quality}">${c.quality}</span></td>
-        </tr>`;
-      }).join("");
-      document.querySelectorAll("input[data-dist]").forEach(inp => {
-        inp.onchange = () => { getCh(inp.dataset.dist).distCm = Number(inp.value || 0); saveState(); renderAll(); };
-      });
-
-      // ATF転記プレビュー
-      const lines = state.channels.map((c, i) => {
-        const d = deltas[i];
-        const dspMs = d != null ? (maxDelta - d).toFixed(2) : "0.00";
-        return `${c.name.padEnd(6)} | Delay: ${dspMs} ms | Pol: ${c.pol === -1 ? "180" : "0"} | ${c.quality}`;
-      });
-      document.getElementById("atfPreview").textContent = lines.join("\n");
-
-      // 位相差簡易計算
-      const f = Number(document.getElementById("xoFreq").value || 2500);
-      const dt = Number(document.getElementById("xoDelay").value || 0);
-      const pol = Number(document.getElementById("xoPol").value || 1);
-      const deg = ((dt * 1e-3 * f * 360) + (pol === -1 ? 180 : 0)) % 360;
-      const rad = deg * Math.PI / 180;
-      const sumDb = 20 * Math.log10(Math.max(1e-4, Math.abs(1 + Math.cos(rad)) / 2));
-      document.getElementById("phaseResult").textContent = `位相差: ${deg.toFixed(1)}° / 合成レベル変化: ${sumDb.toFixed(1)} dB`;
-
-      drawCorr();
-    }
-
-    function drawCorr() {
-      const cv = document.getElementById("corrCanvas");
-      const ctx = cv.getContext("2d");
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      const c = state.lastCorr;
-      if (!c || !c.normEnv?.length) {
-        ctx.fillStyle = "#93a3b8";
-        ctx.font = "14px sans-serif";
-        ctx.fillText("相関グラフ（測定後に表示）", 20, 98);
+      if (selId) {
+        state.selectedId = selId;
+      } else if (soloId) {
+        const inst = getInstrument(soloId);
+        inst.solo = !inst.solo;
+        state.soloOnlyMode = false;
+      } else if (muteId) {
+        const inst = getInstrument(muteId);
+        inst.muted = !inst.muted;
+      } else {
         return;
       }
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      c.normEnv.forEach((v, i) => {
-        const x = (i / (c.normEnv.length - 1)) * (cv.width - 24) + 12;
-        const y = cv.height - 16 - v * (cv.height - 36);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    }
+      updateAudioSpatial();
+      updateUIState();
+    });
 
-    // イベント
-    document.getElementById("micBtn").onclick = () => ensureAudio().catch(e => toast(e.message));
-    document.getElementById("measureBtn").onclick = () => measureCurrent(3);
-    document.getElementById("singleBtn").onclick = () => measureCurrent(1);
-    document.getElementById("nextBtn").onclick = () => { advanceChannel(); saveState(); renderAll(); };
-    document.getElementById("flipMemoBtn").onclick = () => {
-      const ch = getCh(state.selectedId);
-      ch.pol *= -1;
-      saveState();
-      renderAll();
-      toast(`${ch.name} 極性メモ: ${ch.pol === -1 ? "180°" : "0°"}`);
-    };
-    document.getElementById("demoBtn").onclick = () => {
-      const ch = getCh(state.selectedId);
-      const ref = getCh(state.refId);
-      const { cmPerMs } = getSoundSpeed();
-      const base = (ch.distCm - ref.distCm) / cmPerMs;
-      const jitter = (Math.random() - 0.5) * 0.08;
-      ch.arrivalMs = Number(Math.max(0, base + jitter).toFixed(2));
-      ch.quality = "OK";
-      ch.reason = "DEMO OK";
-      state.lastCorr = {
-        normEnv: Array.from({ length: 80 }, (_, i) => Math.exp(-Math.pow((i - 40) / 7, 2)))
-      };
-      advanceChannel();
-      saveState();
-      renderAll();
-    };
-    document.getElementById("tempInput").onchange = e => { state.tempC = Number(e.target.value || 20); saveState(); renderAll(); };
-    document.getElementById("winInput").onchange = e => { state.windowMs = Number(e.target.value || 1.8); saveState(); };
-    document.getElementById("gainInput").onchange = e => { state.outputGain = Number(e.target.value || 0.25); saveState(); };
-    document.getElementById("refSelect").onchange = e => { state.refId = e.target.value; saveState(); renderAll(); };
-    document.getElementById("addChBtn").onclick = () => {
-      const n = state.channels.length + 1;
-      state.channels.push({ id: "ch_" + Date.now(), name: "CH" + n, distCm: 120, pol: 1, arrivalMs: null, quality: "NONE", reason: "未測定" });
-      saveState();
-      renderAll();
-    };
-    ["xoFreq", "xoDelay", "xoPol"].forEach(id => document.getElementById(id).oninput = renderAll);
-
-    const copyAtf = () => navigator.clipboard?.writeText(document.getElementById("atfPreview").textContent)
-      .then(() => toast("ATF転記用をコピーしました"))
-      .catch(() => toast("コピーできませんでした"));
-    document.getElementById("copyAtfBtn").onclick = copyAtf;
-    document.getElementById("dockCopyBtn").onclick = copyAtf;
-
-    document.getElementById("exportJsonBtn").onclick = () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "audio-tune-studio.json";
-      a.click();
-    };
-    document.getElementById("importJsonBtn").onclick = () => document.getElementById("jsonFile").click();
-    document.getElementById("jsonFile").onchange = e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      file.text().then(t => {
-        state = { ...structuredClone(DEFAULT_STATE), ...JSON.parse(t) };
-        saveState();
-        renderAll();
-        toast("JSONを読み込みました");
-      });
-    };
-    document.getElementById("resetBtn").onclick = () => {
-      state = structuredClone(DEFAULT_STATE);
-      saveState();
-      renderAll();
-      toast("初期化しました");
-    };
-
-    renderAll();
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("load", () => {
+      resizeCanvas();
+      updateUIState();
+      requestAnimationFrame(animate);
+    });
   </script>
 </body>
 </html>
